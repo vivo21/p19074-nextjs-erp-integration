@@ -7,7 +7,8 @@ import { useCallback, useEffect, useState } from "react";
  * 契约（TASK.md §4）：库存行 div[data-row]；总数 [data-total]；
  * 对账报表 [data-report]；事件日志行 [data-log-row]，结果徽章 [data-outcome]；
  * 错误提示 role="alert"。
- * 联调缺陷 F1：对账报表只渲染数量，不展示 missing（ERP 台账缺失的在库 sku）。
+ * 修复版（alt-ref）：missing 用 [data-missing] 下的列表逐行展示——
+ * 主实现是一行串，这里用 ul/li，同一契约两种排版都过。
  */
 
 export interface StockRowView {
@@ -100,8 +101,18 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
       </button>
       {report ? (
         <div data-report>
-          对账 {report.pages} 页 {report.rows} 行：{report.applied} 行更新 /{" "}
-          {report.skipped_stale} 行跳过
+          页数 {report.pages} · 行数 {report.rows} · 更新 {report.applied} · 跳过{" "}
+          {report.skipped_stale}
+        </div>
+      ) : null}
+      {report ? (
+        <div data-missing>
+          缺失数量 {report.missing.length}
+          <ul>
+            {report.missing.map((sku) => (
+              <li key={sku}>{sku}</li>
+            ))}
+          </ul>
         </div>
       ) : null}
       <div data-total>{items.length}</div>

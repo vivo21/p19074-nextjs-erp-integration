@@ -79,6 +79,15 @@ class Inventory {
   }
 
   /**
+   * 幂等账本视图（alt-ref 用法）：日志里是否已有该 event_id 的处理记录。
+   * 把日志本身当幂等台账，不必另存一份 id 集合；O(n) 扫描在 demo 量级
+   * 无碍，规模化应在 event_id 上建唯一索引代替。
+   */
+  logHasEvent(eventId: string): boolean {
+    return this.log.some((e) => e.event_id === eventId);
+  }
+
+  /**
    * 绝对快照写入（不做版本比较的旧原语）。
    * 保留它是为了还原初始 workspace 的历史行为：快照到即覆盖。
    */
