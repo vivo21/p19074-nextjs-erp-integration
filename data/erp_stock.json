@@ -1,0 +1,395 @@
+{
+ "generated_at": "2026-12-21T00:00:00Z",
+ "rows": [
+  {
+   "sku": "W-001",
+   "qty": 10,
+   "version": 23,
+   "unit_cost_cents": 1097
+  },
+  {
+   "sku": "W-002",
+   "qty": 15,
+   "version": 26,
+   "unit_cost_cents": 2094
+  },
+  {
+   "sku": "W-003",
+   "qty": 20,
+   "version": 29,
+   "unit_cost_cents": 3091
+  },
+  {
+   "sku": "W-004",
+   "qty": 25,
+   "version": 21,
+   "unit_cost_cents": 4088
+  },
+  {
+   "sku": "W-005",
+   "qty": 30,
+   "version": 24,
+   "unit_cost_cents": 5085
+  },
+  {
+   "sku": "W-006",
+   "qty": 35,
+   "version": 27,
+   "unit_cost_cents": 1083
+  },
+  {
+   "sku": "W-007",
+   "qty": 40,
+   "version": 30,
+   "unit_cost_cents": 2080
+  },
+  {
+   "sku": "W-008",
+   "qty": 45,
+   "version": 22,
+   "unit_cost_cents": 3077
+  },
+  {
+   "sku": "W-009",
+   "qty": 50,
+   "version": 25,
+   "unit_cost_cents": 4074
+  },
+  {
+   "sku": "W-010",
+   "qty": 55,
+   "version": 28,
+   "unit_cost_cents": 5071
+  },
+  {
+   "sku": "W-011",
+   "qty": 60,
+   "version": 20,
+   "unit_cost_cents": 1069
+  },
+  {
+   "sku": "W-012",
+   "qty": 65,
+   "version": 23,
+   "unit_cost_cents": 2066
+  },
+  {
+   "sku": "W-013",
+   "qty": 70,
+   "version": 26,
+   "unit_cost_cents": 3063
+  },
+  {
+   "sku": "W-014",
+   "qty": 75,
+   "version": 29,
+   "unit_cost_cents": 4060
+  },
+  {
+   "sku": "W-015",
+   "qty": 80,
+   "version": 21,
+   "unit_cost_cents": 5057
+  },
+  {
+   "sku": "W-016",
+   "qty": 85,
+   "version": 24,
+   "unit_cost_cents": 1055
+  },
+  {
+   "sku": "W-017",
+   "qty": 90,
+   "version": 27,
+   "unit_cost_cents": 2052
+  },
+  {
+   "sku": "W-018",
+   "qty": 6,
+   "version": 30,
+   "unit_cost_cents": 3049
+  },
+  {
+   "sku": "W-019",
+   "qty": 11,
+   "version": 22,
+   "unit_cost_cents": 4046
+  },
+  {
+   "sku": "W-020",
+   "qty": 16,
+   "version": 25,
+   "unit_cost_cents": 5043
+  },
+  {
+   "sku": "W-021",
+   "qty": 21,
+   "version": 28,
+   "unit_cost_cents": 1041
+  },
+  {
+   "sku": "W-022",
+   "qty": 26,
+   "version": 20,
+   "unit_cost_cents": 2038
+  },
+  {
+   "sku": "W-023",
+   "qty": 31,
+   "version": 23,
+   "unit_cost_cents": 3035
+  },
+  {
+   "sku": "W-024",
+   "qty": 36,
+   "version": 26,
+   "unit_cost_cents": 4032
+  },
+  {
+   "sku": "W-025",
+   "qty": 41,
+   "version": 29,
+   "unit_cost_cents": 5029
+  },
+  {
+   "sku": "W-026",
+   "qty": 46,
+   "version": 21,
+   "unit_cost_cents": 1027
+  },
+  {
+   "sku": "W-027",
+   "qty": 51,
+   "version": 24,
+   "unit_cost_cents": 2024
+  },
+  {
+   "sku": "W-028",
+   "qty": 56,
+   "version": 27,
+   "unit_cost_cents": 3021
+  },
+  {
+   "sku": "W-029",
+   "qty": 61,
+   "version": 30,
+   "unit_cost_cents": 4018
+  },
+  {
+   "sku": "W-030",
+   "qty": 66,
+   "version": 22,
+   "unit_cost_cents": 5015
+  },
+  {
+   "sku": "W-031",
+   "qty": 71,
+   "version": 25,
+   "unit_cost_cents": 1013
+  },
+  {
+   "sku": "W-032",
+   "qty": 76,
+   "version": 28,
+   "unit_cost_cents": 2010
+  },
+  {
+   "sku": "W-033",
+   "qty": 81,
+   "version": 20,
+   "unit_cost_cents": 3007
+  },
+  {
+   "sku": "W-034",
+   "qty": 86,
+   "version": 23,
+   "unit_cost_cents": 4004
+  },
+  {
+   "sku": "W-035",
+   "qty": 91,
+   "version": 26,
+   "unit_cost_cents": 5001
+  },
+  {
+   "sku": "W-036",
+   "qty": 7,
+   "version": 29,
+   "unit_cost_cents": 999
+  },
+  {
+   "sku": "W-037",
+   "qty": 12,
+   "version": 21,
+   "unit_cost_cents": 1996
+  },
+  {
+   "sku": "W-038",
+   "qty": 17,
+   "version": 24,
+   "unit_cost_cents": 2993
+  },
+  {
+   "sku": "W-039",
+   "qty": 22,
+   "version": 27,
+   "unit_cost_cents": 3990
+  },
+  {
+   "sku": "W-040",
+   "qty": 27,
+   "version": 30,
+   "unit_cost_cents": 4987
+  },
+  {
+   "sku": "W-041",
+   "qty": 32,
+   "version": 22,
+   "unit_cost_cents": 985
+  },
+  {
+   "sku": "W-042",
+   "qty": 37,
+   "version": 25,
+   "unit_cost_cents": 1982
+  },
+  {
+   "sku": "W-043",
+   "qty": 42,
+   "version": 28,
+   "unit_cost_cents": 2979
+  },
+  {
+   "sku": "W-044",
+   "qty": 47,
+   "version": 20,
+   "unit_cost_cents": 3976
+  },
+  {
+   "sku": "W-045",
+   "qty": 52,
+   "version": 23,
+   "unit_cost_cents": 4973
+  },
+  {
+   "sku": "W-046",
+   "qty": 57,
+   "version": 26,
+   "unit_cost_cents": 971
+  },
+  {
+   "sku": "W-047",
+   "qty": 62,
+   "version": 29,
+   "unit_cost_cents": 1968
+  },
+  {
+   "sku": "W-048",
+   "qty": 67,
+   "version": 21,
+   "unit_cost_cents": 2965
+  },
+  {
+   "sku": "W-049",
+   "qty": 72,
+   "version": 24,
+   "unit_cost_cents": 3962
+  },
+  {
+   "sku": "W-050",
+   "qty": 77,
+   "version": 27,
+   "unit_cost_cents": 4959
+  },
+  {
+   "sku": "W-051",
+   "qty": 82,
+   "version": 30,
+   "unit_cost_cents": 957
+  },
+  {
+   "sku": "W-052",
+   "qty": 87,
+   "version": 22,
+   "unit_cost_cents": 1954
+  },
+  {
+   "sku": "W-053",
+   "qty": 92,
+   "version": 25,
+   "unit_cost_cents": 2951
+  },
+  {
+   "sku": "W-054",
+   "qty": 8,
+   "version": 28,
+   "unit_cost_cents": 3948
+  },
+  {
+   "sku": "W-055",
+   "qty": 13,
+   "version": 20,
+   "unit_cost_cents": 4945
+  },
+  {
+   "sku": "W-056",
+   "qty": 18,
+   "version": 23,
+   "unit_cost_cents": 943
+  },
+  {
+   "sku": "W-057",
+   "qty": 23,
+   "version": 26,
+   "unit_cost_cents": 1940
+  },
+  {
+   "sku": "W-058",
+   "qty": 28,
+   "version": 29,
+   "unit_cost_cents": 2937
+  },
+  {
+   "sku": "W-059",
+   "qty": 33,
+   "version": 21,
+   "unit_cost_cents": 3934
+  },
+  {
+   "sku": "W-060",
+   "qty": 38,
+   "version": 24,
+   "unit_cost_cents": 4931
+  },
+  {
+   "sku": "W-080",
+   "qty": 49,
+   "version": 29,
+   "unit_cost_cents": 4875
+  },
+  {
+   "sku": "W-081",
+   "qty": 54,
+   "version": 21,
+   "unit_cost_cents": 873
+  },
+  {
+   "sku": "W-082",
+   "qty": 59,
+   "version": 24,
+   "unit_cost_cents": 1870
+  },
+  {
+   "sku": "W-083",
+   "qty": 64,
+   "version": 27,
+   "unit_cost_cents": 2867
+  },
+  {
+   "sku": "W-084",
+   "qty": 69,
+   "version": 30,
+   "unit_cost_cents": 3864
+  }
+ ]
+}

@@ -1,0 +1,282 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p19074-nextjs-erp-integration[39m
+
+ [31m❯[39m verifier/ordering.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[90m 26[2mms[22m[39m
+[31m   [31m×[31m 快照版本乱序（拦库存回退）[2m > [22mt1 旧版本快照 → stale，库存不动（W-001 当前 v8，推 v3）[90m 17[2mms[22m[31m[39m
+[31m     → expected 'applied' to be 'stale' // Object.is equality[39m
+[31m   [31m×[31m 快照版本乱序（拦库存回退）[2m > [22mt3 同版本快照（重传）→ stale，不改库存[90m 2[2mms[22m[31m[39m
+[31m     → expected 'applied' to be 'stale' // Object.is equality[39m
+[31m   [31m×[31m 快照版本乱序（拦库存回退）[2m > [22mt4 乱序到达（先 v9 后 v7）：终态保持 v9[90m 4[2mms[22m[31m[39m
+[31m     → expected 1 to be 500 // Object.is equality[39m
+ [31m❯[39m verifier/signature.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[90m 26[2mms[22m[39m
+[31m   [31m×[31m HMAC 签名（拦伪造推送）[2m > [22ms2 错误密钥签名 → 401 invalid_signature，库存不变[90m 9[2mms[22m[31m[39m
+[31m     → expected 200 to be 401 // Object.is equality[39m
+[31m   [31m×[31m HMAC 签名（拦伪造推送）[2m > [22ms3 签名后偷改 body（qty 变化）→ 401，库存不变[90m 2[2mms[22m[31m[39m
+[31m     → expected 200 to be 401 // Object.is equality[39m
+[31m   [31m×[31m HMAC 签名（拦伪造推送）[2m > [22ms4 签名格式伪造（换前缀 / 截断）→ 401[90m 2[2mms[22m[31m[39m
+[31m     → expected 200 to be 401 // Object.is equality[39m
+ [32m✓[39m verifier/regression.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 30[2mms[22m[39m
+ [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 31[2mms[22m[39m
+ [31m❯[39m verifier/idempotency.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[90m 32[2mms[22m[39m
+[31m   [31m×[31m event_id 幂等（拦重复入账）[2m > [22md1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次[90m 18[2mms[22m[31m[39m
+[31m     → expected true to be false // Object.is equality[39m
+[31m   [31m×[31m event_id 幂等（拦重复入账）[2m > [22md2 同一事件并发三次：恰好一次 applied，库存只加一次[90m 6[2mms[22m[31m[39m
+[31m     → expected [ 'applied', 'applied', 'applied' ] to have a length of 1 but got 3[39m
+[31m   [31m×[31m event_id 幂等（拦重复入账）[2m > [22md4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate[90m 4[2mms[22m[31m[39m
+[31m     → expected 'applied' to be 'duplicate' // Object.is equality[39m
+ [31m❯[39m verifier/reconcile.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[90m 88[2mms[22m[39m
+[31m   [31m×[31m 游标分页对账（连 mock ERP，进程内真 HTTP）[2m > [22mp1 三页 65 行全部应用：报表口径正确，ERP 新 sku 入库[90m 56[2mms[22m[31m[39m
+[31m     → expected 1 to be 3 // Object.is equality[39m
+[31m   [31m×[31m 游标分页对账（连 mock ERP，进程内真 HTTP）[2m > [22mp2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku[90m 17[2mms[22m[31m[39m
+[31m     → expected [] to deeply equal [ 'W-071', 'W-072', 'W-073', …(2) ][39m
+[31m   [31m×[31m 游标分页对账（连 mock ERP，进程内真 HTTP）[2m > [22mp3 第二次对账（ERP 未变）：0 applied / 65 stale / missing 不变[90m 10[2mms[22m[31m[39m
+[31m     → expected 25 to be 65 // Object.is equality[39m
+ [31m❯[39m verifier/web.test.tsx [2m([22m[2m5 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[90m 157[2mms[22m[39m
+[31m   [31m×[31m 同步台页面[2m > [22mf3 报表必须列出 missing：缺失数量与 sku 都在页面上[90m 15[2mms[22m[31m[39m
+[31m     → expected null not to be null[39m
+
+[31m⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 13 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/idempotency.test.ts[2m > [22mevent_id 幂等（拦重复入账）[2m > [22md1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2m❯[22m verifier/idempotency.test.ts:[2m18:26[22m[39m
+    [90m 16| [39m    [35mconst[39m second [33m=[39m [35mawait[39m [34mwebhookSigned[39m(raw)[33m;[39m
+    [90m 17| [39m    [35mconst[39m body [33m=[39m [35mawait[39m [34mjsonOf[39m(second)[33m;[39m
+    [90m 18| [39m    [34mexpect[39m(body[33m.[39mapplied)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m   | [39m                         [31m^[39m
+    [90m 19| [39m    [34mexpect[39m(body[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"duplicate"[39m)[33m;[39m
+    [90m 20| [39m    [34mexpect[39m(body[33m.[39mevent_id)[33m.[39m[34mtoBe[39m([32m"evt-d1"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/idempotency.test.ts[2m > [22mevent_id 幂等（拦重复入账）[2m > [22md2 同一事件并发三次：恰好一次 applied，库存只加一次
+[31m[1mAssertionError[22m: expected [ 'applied', 'applied', 'applied' ] to have a length of 1 but got 3[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 3[39m
+
+[36m [2m❯[22m verifier/idempotency.test.ts:[2m29:53[22m[39m
+    [90m 27| [39m    [35mconst[39m bodies [33m=[39m [35mawait[39m [33mPromise[39m[33m.[39m[34mall[39m(results[33m.[39m[34mmap[39m((r) [33m=>[39m r[33m.[39m[34mjson[39m()))[33m;[39m
+    [90m 28| [39m    [35mconst[39m statuses [33m=[39m bodies[33m.[39m[34mmap[39m((b[33m:[39m any) [33m=>[39m (b[33m.[39mstatus [33m===[39m [32m"applied"[39m [33m?[39m …
+    [90m 29| [39m    [34mexpect[39m(statuses[33m.[39m[34mfilter[39m((s) [33m=>[39m s [33m===[39m [32m"applied"[39m))[33m.[39m[34mtoHaveLength[39m([34m1[39m)[33m;[39m
+    [90m   | [39m                                                    [31m^[39m
+    [90m 30| [39m    [34mexpect[39m(statuses[33m.[39m[34mfilter[39m((s) [33m=>[39m s [33m===[39m [32m"duplicate"[39m))[33m.[39m[34mtoHaveLength[39m([34m2[39m)[33m;[39m
+    [90m 31| [39m    [34mexpect[39m([35mawait[39m [34mqtyOf[39m([32m"W-005"[39m))[33m.[39m[34mtoBe[39m([34m42[39m)[33m;[39m [90m// 36 + 6，一次[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/idempotency.test.ts[2m > [22mevent_id 幂等（拦重复入账）[2m > [22md4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
+[31m[1mAssertionError[22m: expected 'applied' to be 'duplicate' // Object.is equality[39m
+
+Expected: [32m"[7mdu[27mpli[7mcat[27me"[39m
+Received: [31m"[7map[27mplie[7md[27m"[39m
+
+[36m [2m❯[22m verifier/idempotency.test.ts:[2m45:27[22m[39m
+    [90m 43| [39m    [34mexpect[39m(first[33m.[39mapplied)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 44| [39m    [35mconst[39m second [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34mwebhookSigned[39m(raw))[33m;[39m
+    [90m 45| [39m    [34mexpect[39m(second[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"duplicate"[39m)[33m;[39m
+    [90m   | [39m                          [31m^[39m
+    [90m 46| [39m    [34mexpect[39m(second[33m.[39mapplied)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m 47| [39m    [35mconst[39m events [33m=[39m ([35mawait[39m [34mjsonOf[39m([35mawait[39m [34mlogGET[39m()))[33m.[39mevents[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/ordering.test.ts[2m > [22m快照版本乱序（拦库存回退）[2m > [22mt1 旧版本快照 → stale，库存不动（W-001 当前 v8，推 v3）
+[31m[1mAssertionError[22m: expected 'applied' to be 'stale' // Object.is equality[39m
+
+Expected: [32m"stale"[39m
+Received: [31m"applied"[39m
+
+[36m [2m❯[22m verifier/ordering.test.ts:[2m16:25[22m[39m
+    [90m 14| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m 15| [39m    [35mconst[39m body [33m=[39m [35mawait[39m [34mjsonOf[39m(res)[33m;[39m
+    [90m 16| [39m    [34mexpect[39m(body[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"stale"[39m)[33m;[39m
+    [90m   | [39m                        [31m^[39m
+    [90m 17| [39m    [34mexpect[39m(body[33m.[39mapplied)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m 18| [39m    [35mconst[39m row [33m=[39m [35mawait[39m [34mrowOf[39m([32m"W-001"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/ordering.test.ts[2m > [22m快照版本乱序（拦库存回退）[2m > [22mt3 同版本快照（重传）→ stale，不改库存
+[31m[1mAssertionError[22m: expected 'applied' to be 'stale' // Object.is equality[39m
+
+Expected: [32m"stale"[39m
+Received: [31m"applied"[39m
+
+[36m [2m❯[22m verifier/ordering.test.ts:[2m31:25[22m[39m
+    [90m 29| [39m  [34mit[39m([32m"t3 同版本快照（重传）→ stale，不改库存"[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m 30| [39m    [35mconst[39m body [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34mwebhookSigned[39m([34msetEvent[39m([32m"evt-t3"[39m[33m,[39m [32m"[39m…
+    [90m 31| [39m    [34mexpect[39m(body[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"stale"[39m)[33m;[39m
+    [90m   | [39m                        [31m^[39m
+    [90m 32| [39m    [35mconst[39m row [33m=[39m [35mawait[39m [34mrowOf[39m([32m"W-001"[39m)[33m;[39m
+    [90m 33| [39m    [34mexpect[39m(row[33m.[39mqty)[33m.[39m[34mtoBe[39m([34m29[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/ordering.test.ts[2m > [22m快照版本乱序（拦库存回退）[2m > [22mt4 乱序到达（先 v9 后 v7）：终态保持 v9
+[31m[1mAssertionError[22m: expected 1 to be 500 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 500[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m verifier/ordering.test.ts:[2m41:21[22m[39m
+    [90m 39| [39m    [35mawait[39m [34mwebhookSigned[39m([34msetEvent[39m([32m"evt-t4b"[39m[33m,[39m [32m"W-001"[39m[33m,[39m [34m1[39m[33m,[39m [34m7[39m))[33m;[39m
+    [90m 40| [39m    [35mconst[39m row [33m=[39m [35mawait[39m [34mrowOf[39m([32m"W-001"[39m)[33m;[39m
+    [90m 41| [39m    [34mexpect[39m(row[33m.[39mqty)[33m.[39m[34mtoBe[39m([34m500[39m)[33m;[39m
+    [90m   | [39m                    [31m^[39m
+    [90m 42| [39m    [34mexpect[39m(row[33m.[39mversion)[33m.[39m[34mtoBe[39m([34m9[39m)[33m;[39m
+    [90m 43| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/reconcile.test.ts[2m > [22m游标分页对账（连 mock ERP，进程内真 HTTP）[2m > [22mp1 三页 65 行全部应用：报表口径正确，ERP 新 sku 入库
+[31m[1mAssertionError[22m: expected 1 to be 3 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 3[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m verifier/reconcile.test.ts:[2m20:26[22m[39m
+    [90m 18| [39m    [35mconst[39m report [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34mreconcilePOST[39m())[33m;[39m
+    [90m 19| [39m    [34mexpect[39m([33mERP_ROWS[39m[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m65[39m)[33m;[39m
+    [90m 20| [39m    [34mexpect[39m(report[33m.[39mpages)[33m.[39m[34mtoBe[39m([34m3[39m)[33m;[39m
+    [90m   | [39m                         [31m^[39m
+    [90m 21| [39m    [34mexpect[39m(report[33m.[39mrows)[33m.[39m[34mtoBe[39m([34m65[39m)[33m;[39m
+    [90m 22| [39m    [34mexpect[39m(report[33m.[39mapplied)[33m.[39m[34mtoBe[39m([34m65[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/reconcile.test.ts[2m > [22m游标分页对账（连 mock ERP，进程内真 HTTP）[2m > [22mp2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku
+[31m[1mAssertionError[22m: expected [] to deeply equal [ 'W-071', 'W-072', 'W-073', …(2) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- Array [[39m
+[32m-   "W-071",[39m
+[32m-   "W-072",[39m
+[32m-   "W-073",[39m
+[32m-   "W-074",[39m
+[32m-   "W-075",[39m
+[32m- ][39m
+[31m+ Array [][39m
+
+[36m [2m❯[22m verifier/reconcile.test.ts:[2m36:28[22m[39m
+    [90m 34| [39m  [34mit[39m([32m"p2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku"[39m[33m,[39m [35masync[39m …
+    [90m 35| [39m    [35mconst[39m report [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34mreconcilePOST[39m())[33m;[39m
+    [90m 36| [39m    [34mexpect[39m(report[33m.[39mmissing)[33m.[39m[34mtoEqual[39m([[32m"W-071"[39m[33m,[39m [32m"W-072"[39m[33m,[39m [32m"W-073"[39m[33m,[39m [32m"W-074"[39m…
+    [90m   | [39m                           [31m^[39m
+    [90m 37| [39m    [90m// missing 的 sku 仍在库（对账不擅自删行，只上报）[39m
+    [90m 38| [39m    [35mconst[39m body [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34minventoryGET[39m())[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/reconcile.test.ts[2m > [22m游标分页对账（连 mock ERP，进程内真 HTTP）[2m > [22mp3 第二次对账（ERP 未变）：0 applied / 65 stale / missing 不变
+[31m[1mAssertionError[22m: expected 25 to be 65 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 65[39m
+[31m+ 25[39m
+
+[36m [2m❯[22m verifier/reconcile.test.ts:[2m46:34[22m[39m
+    [90m 44| [39m    [35mconst[39m report [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34mreconcilePOST[39m())[33m;[39m
+    [90m 45| [39m    [34mexpect[39m(report[33m.[39mapplied)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m 46| [39m    [34mexpect[39m(report[33m.[39mskipped_stale)[33m.[39m[34mtoBe[39m([34m65[39m)[33m;[39m
+    [90m   | [39m                                 [31m^[39m
+    [90m 47| [39m    [34mexpect[39m(report[33m.[39mmissing)[33m.[39m[34mtoEqual[39m([[32m"W-071"[39m[33m,[39m [32m"W-072"[39m[33m,[39m [32m"W-073"[39m[33m,[39m [32m"W-074"[39m…
+    [90m 48| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/signature.test.ts[2m > [22mHMAC 签名（拦伪造推送）[2m > [22ms2 错误密钥签名 → 401 invalid_signature，库存不变
+[31m[1mAssertionError[22m: expected 200 to be 401 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 401[39m
+[31m+ 200[39m
+
+[36m [2m❯[22m verifier/signature.test.ts:[2m17:24[22m[39m
+    [90m 15| [39m    [35mconst[39m raw [33m=[39m [34mdeltaEvent[39m([32m"evt-s2"[39m[33m,[39m [32m"W-001"[39m[33m,[39m [34m9[39m)[33m;[39m
+    [90m 16| [39m    [35mconst[39m res [33m=[39m [35mawait[39m [34mwebhookPOST[39m(raw[33m,[39m [34msign[39m(raw[33m,[39m [32m"whsec_wrong_secret"[39m)…
+    [90m 17| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 18| [39m    [34mexpect[39m(([35mawait[39m [34mjsonOf[39m(res))[33m.[39merror[33m.[39mcode)[33m.[39m[34mtoBe[39m([32m"invalid_signature"[39m)[33m;[39m
+    [90m 19| [39m    [35mconst[39m body [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34minventoryGET[39m())[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/signature.test.ts[2m > [22mHMAC 签名（拦伪造推送）[2m > [22ms3 签名后偷改 body（qty 变化）→ 401，库存不变
+[31m[1mAssertionError[22m: expected 200 to be 401 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 401[39m
+[31m+ 200[39m
+
+[36m [2m❯[22m verifier/signature.test.ts:[2m28:24[22m[39m
+    [90m 26| [39m    [35mconst[39m tampered [33m=[39m [34msetEvent[39m([32m"evt-s3"[39m[33m,[39m [32m"W-005"[39m[33m,[39m [34m999[39m[33m,[39m [34m30[39m)[33m;[39m
+    [90m 27| [39m    [35mconst[39m res [33m=[39m [35mawait[39m [34mwebhookPOST[39m(tampered[33m,[39m signature)[33m;[39m
+    [90m 28| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 29| [39m    [34mexpect[39m(([35mawait[39m [34mjsonOf[39m(res))[33m.[39merror[33m.[39mcode)[33m.[39m[34mtoBe[39m([32m"invalid_signature"[39m)[33m;[39m
+    [90m 30| [39m    [35mconst[39m body [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34minventoryGET[39m())[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/signature.test.ts[2m > [22mHMAC 签名（拦伪造推送）[2m > [22ms4 签名格式伪造（换前缀 / 截断）→ 401
+[31m[1mAssertionError[22m: expected 200 to be 401 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 401[39m
+[31m+ 200[39m
+
+[36m [2m❯[22m verifier/signature.test.ts:[2m39:25[22m[39m
+    [90m 37| [39m    [35mconst[39m good [33m=[39m [34msign[39m(raw)[33m;[39m
+    [90m 38| [39m    [35mconst[39m resA [33m=[39m [35mawait[39m [34mwebhookPOST[39m(raw[33m,[39m [32m`v1=[39m[36m${[39mgood[33m.[39m[34mslice[39m([34m7[39m)[36m}[39m[32m`[39m)[33m;[39m
+    [90m 39| [39m    [34mexpect[39m(resA[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m   | [39m                        [31m^[39m
+    [90m 40| [39m    [34mexpect[39m(([35mawait[39m [34mjsonOf[39m(resA))[33m.[39merror[33m.[39mcode)[33m.[39m[34mtoBe[39m([32m"invalid_signature"[39m)[33m;[39m
+    [90m 41| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/web.test.tsx[2m > [22m同步台页面[2m > [22mf3 报表必须列出 missing：缺失数量与 sku 都在页面上
+[31m[1mAssertionError[22m: expected null not to be null[39m
+[36m [2m❯[22m verifier/web.test.tsx:[2m97:25[22m[39m
+    [90m 95| [39m    [35mawait[39m [34mflush[39m()[33m;[39m
+    [90m 96| [39m    [35mconst[39m missing [33m=[39m document[33m.[39m[34mquerySelector[39m([32m"[data-missing]"[39m)[33m;[39m
+    [90m 97| [39m    [34mexpect[39m(missing)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   | [39m                        [31m^[39m
+    [90m 98| [39m    [34mexpect[39m(missing[33m?.[39mtextContent)[33m.[39m[34mtoContain[39m([32m"5"[39m)[33m;[39m
+    [90m 99| [39m    [34mexpect[39m(missing[33m?.[39mtextContent)[33m.[39m[34mtoContain[39m([32m"W-071"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[31m13 failed[39m[22m[2m | [22m[1m[32m20 passed[39m[22m[90m (33)[39m
+[2m   Start at [22m 02:52:00
+[2m   Duration [22m 1.87s[2m (transform 376ms, setup 0ms, collect 952ms, tests 390ms, environment 955ms, prepare 1.15s)[22m
+
