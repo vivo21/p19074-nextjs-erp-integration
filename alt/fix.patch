@@ -1,0 +1,240 @@
+diff --git a/app/api/sync/reconcile/route.ts b/app/api/sync/reconcile/route.ts
+index e34783b..b09c055 100644
+--- a/app/api/sync/reconcile/route.ts
++++ b/app/api/sync/reconcile/route.ts
+@@ -1,37 +1,59 @@
+ import { inventory } from "../../../../server/inventory";
+-import { erpBaseUrl, RECONCILE_PAGE_SIZE } from "../../../../server/config";
++import { erpBaseUrl, RECONCILE_MAX_PAGES, RECONCILE_PAGE_SIZE } from "../../../../server/config";
+ 
+ /**
+- * 全量对账（初始 workspace）。
+- * 联调缺陷 D4：只拉第一页就收工（next_cursor 被无视），
+- * 后半本 ERP 台账永远不同步；missing（我方有、ERP 没有）恒报空。
++ * 全量对账（alt-ref）。与主实现同一口径、不同写法：
++ * - 翻页用 do/while，把整页对象攒进 pagesList，最后 flatMap 出行；
++ * - cursor 走 encodeURIComponent 显式转义（游标是不可信外部字符串）。
++ * 语义不变：跟 next_cursor 到尽头；先攒齐再一次写入，任何一页失败
++ * 整轮作废，库存不落进半本同步的中间态；missing 只上报不删行。
+  */
+ 
+ function err(status: number, code: string, message: string) {
+   return Response.json({ error: { code, message } }, { status });
+ }
+ 
++interface ErpRow {
++  sku: string;
++  qty: number;
++  version: number;
++}
++
++interface ErpPage {
++  rows: ErpRow[];
++  next_cursor: string | null;
++}
++
+ export async function POST() {
+-  const url = `${erpBaseUrl()}/erp/v1/stock?limit=${RECONCILE_PAGE_SIZE}`;
+-  let res: Response;
+-  try {
+-    res = await fetch(url, { cache: "no-store" });
+-  } catch {
+-    return err(502, "erp_unreachable", "无法连接 ERP 服务");
+-  }
+-  if (!res.ok) return err(502, "erp_error", "ERP 返回了异常状态");
++  const base = erpBaseUrl();
++  const pagesList: ErpPage[] = [];
++  let cursor: string | null = null;
++  do {
++    const qs =
++      cursor === null
++        ? `limit=${RECONCILE_PAGE_SIZE}`
++        : `limit=${RECONCILE_PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`;
++    let res: Response;
++    try {
++      res = await fetch(`${base}/erp/v1/stock?${qs}`, { cache: "no-store" });
++    } catch {
++      return err(502, "erp_unreachable", "无法连接 ERP 服务");
++    }
++    if (!res.ok) return err(502, "erp_error", "ERP 返回了异常状态");
++    const page = (await res.json()) as ErpPage;
++    pagesList.push(page);
++    cursor = page.next_cursor;
++  } while (cursor !== null && pagesList.length < RECONCILE_MAX_PAGES);
+ 
+-  const page = (await res.json()) as {
+-    rows: { sku: string; qty: number; version: number }[];
+-  };
++  const rows = pagesList.flatMap((p) => p.rows);
+   const at = new Date().toISOString();
+-  const r = inventory.reconcileApply(page.rows, at);
++  const r = inventory.reconcileApply(rows, at);
+ 
+   return Response.json({
+-    pages: 1,
+-    rows: page.rows.length,
++    pages: pagesList.length,
++    rows: rows.length,
+     applied: r.applied,
+     skipped_stale: r.stale,
+-    missing: [] as string[],
++    missing: r.missing,
+   });
+ }
+diff --git a/app/api/webhook/erp/route.ts b/app/api/webhook/erp/route.ts
+index 58303fb..a61c24a 100644
+--- a/app/api/webhook/erp/route.ts
++++ b/app/api/webhook/erp/route.ts
+@@ -1,11 +1,16 @@
+ import { inventory } from "../../../../server/inventory";
++import { WEBHOOK_SECRET } from "../../../../server/config";
+ 
+ /**
+- * ERP webhook 接收（初始 workspace）。
+- * 联调缺陷：
+- * D1 签名只检查“有没有”，不重算 HMAC —— 错签名照样进；
+- * D2 没有 event_id 去重，重复推送会重复入账；
+- * D3 stock_set 不比 version，旧快照会把新库存覆盖回去。
++ * ERP webhook 接收（alt-ref，第二正确实现）。
++ * 与主实现的两处路线差异（判定口径一致）：
++ * - 验签走 Web Crypto subtle.verify 而非 node:crypto —— 证明协议不绑死
++ *   某一家的 HMAC 实现；密钥 importKey 一次后复用。
++ * - 幂等不另设集合：事件日志就是台账，logHasEvent 查 event_id 是否已有
++ *   处理记录。少维护一份状态，代价是 O(n) 扫描（demo 量级可接受，
++ *   生产要在 event_id 上建唯一索引）。
++ * 幂等检查仍在全部 await 之后的同步段里完成——验签虽是异步，但「查日志+
++ * 记日志+落库」之间无 await，并发同事件仍只有一个请求进写入分支。
+  */
+ 
+ function err(status: number, code: string, message: string) {
+@@ -13,12 +18,44 @@ function err(status: number, code: string, message: string) {
+ }
+ 
+ const SKU_RE = /^W-\d{3,6}$/;
++const SIG_PREFIX = "sha256=";
++const HEX64_RE = /^[0-9a-f]{64}$/;
++
++let hmacKeyPromise: Promise<CryptoKey> | null = null;
++function hmacKey(): Promise<CryptoKey> {
++  if (!hmacKeyPromise) {
++    hmacKeyPromise = crypto.subtle.importKey(
++      "raw",
++      new TextEncoder().encode(WEBHOOK_SECRET),
++      { name: "HMAC", hash: "SHA-256" },
++      false,
++      ["verify"]
++    );
++  }
++  return hmacKeyPromise;
++}
++
++async function signatureOk(raw: string, sig: string): Promise<boolean> {
++  if (!sig.startsWith(SIG_PREFIX)) return false;
++  const hex = sig.slice(SIG_PREFIX.length);
++  if (!HEX64_RE.test(hex)) return false;
++  const sigBytes = new Uint8Array(32);
++  for (let i = 0; i < 32; i++) sigBytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
++  return crypto.subtle.verify("HMAC", await hmacKey(), sigBytes, new TextEncoder().encode(raw));
++}
+ 
+ export async function POST(req: Request) {
+   const raw = await req.text();
+ 
+   const sig = req.headers.get("x-erp-signature");
+   if (!sig) return err(401, "missing_signature", "缺少 X-ERP-Signature 头");
++  let verified = false;
++  try {
++    verified = await signatureOk(raw, sig);
++  } catch {
++    verified = false;
++  }
++  if (!verified) return err(401, "invalid_signature", "签名校验失败");
+ 
+   let ev: Record<string, unknown>;
+   try {
+@@ -33,9 +70,16 @@ export async function POST(req: Request) {
+       : null;
+   if (!eventId) return err(422, "invalid_event_id", "event_id 必须是 1..64 个字符");
+ 
+-  const sku = typeof ev.sku === "string" ? ev.sku : "";
+   const at = new Date().toISOString();
+ 
++  // 日志即台账：这个 event_id 处理过就是处理过，duplicate 优先于版本比较
++  if (inventory.logHasEvent(eventId)) {
++    inventory.record(eventId, typeof ev.type === "string" ? ev.type : "unknown", "duplicate", at);
++    return Response.json({ status: "duplicate", applied: false, event_id: eventId });
++  }
++
++  const sku = typeof ev.sku === "string" ? ev.sku : "";
++
+   if (ev.type === "stock_delta") {
+     if (!SKU_RE.test(sku)) return err(422, "invalid_sku", "sku 必须形如 W-001");
+     const delta = Number(ev.delta);
+@@ -54,9 +98,9 @@ export async function POST(req: Request) {
+       return err(422, "invalid_qty", "qty 必须是非负整数");
+     if (!Number.isInteger(version) || version < 1)
+       return err(422, "invalid_version", "version 必须是正整数");
+-    inventory.forceSet(sku, qty, version, at);
+-    inventory.record(eventId, "stock_set", "applied", at);
+-    return Response.json({ status: "applied", applied: true, event_id: eventId });
++    const outcome = inventory.applySet(sku, qty, version, at);
++    inventory.record(eventId, "stock_set", outcome, at);
++    return Response.json({ status: outcome, applied: outcome === "applied", event_id: eventId });
+   }
+ 
+   return err(422, "unknown_event_type", "未知事件类型");
+diff --git a/server/inventory.ts b/server/inventory.ts
+index 37ac757..ed9b060 100644
+--- a/server/inventory.ts
++++ b/server/inventory.ts
+@@ -78,6 +78,15 @@ class Inventory {
+     return [...this.log].reverse();
+   }
+ 
++  /**
++   * 幂等账本视图（alt-ref 用法）：日志里是否已有该 event_id 的处理记录。
++   * 把日志本身当幂等台账，不必另存一份 id 集合；O(n) 扫描在 demo 量级
++   * 无碍，规模化应在 event_id 上建唯一索引代替。
++   */
++  logHasEvent(eventId: string): boolean {
++    return this.log.some((e) => e.event_id === eventId);
++  }
++
+   /**
+    * 绝对快照写入（不做版本比较的旧原语）。
+    * 保留它是为了还原初始 workspace 的历史行为：快照到即覆盖。
+diff --git a/web/InventoryPage.tsx b/web/InventoryPage.tsx
+index 7239fd7..e918026 100644
+--- a/web/InventoryPage.tsx
++++ b/web/InventoryPage.tsx
+@@ -7,7 +7,8 @@ import { useCallback, useEffect, useState } from "react";
+  * 契约（TASK.md §4）：库存行 div[data-row]；总数 [data-total]；
+  * 对账报表 [data-report]；事件日志行 [data-log-row]，结果徽章 [data-outcome]；
+  * 错误提示 role="alert"。
+- * 联调缺陷 F1：对账报表只渲染数量，不展示 missing（ERP 台账缺失的在库 sku）。
++ * 修复版（alt-ref）：missing 用 [data-missing] 下的列表逐行展示——
++ * 主实现是一行串，这里用 ul/li，同一契约两种排版都过。
+  */
+ 
+ export interface StockRowView {
+@@ -100,8 +101,18 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
+       </button>
+       {report ? (
+         <div data-report>
+-          对账 {report.pages} 页 {report.rows} 行：{report.applied} 行更新 /{" "}
+-          {report.skipped_stale} 行跳过
++          页数 {report.pages} · 行数 {report.rows} · 更新 {report.applied} · 跳过{" "}
++          {report.skipped_stale}
++        </div>
++      ) : null}
++      {report ? (
++        <div data-missing>
++          缺失数量 {report.missing.length}
++          <ul>
++            {report.missing.map((sku) => (
++              <li key={sku}>{sku}</li>
++            ))}
++          </ul>
+         </div>
+       ) : null}
+       <div data-total>{items.length}</div>

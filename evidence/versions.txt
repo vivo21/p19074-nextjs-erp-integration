@@ -1,0 +1,12 @@
+# 版本与运行环境（当场实测）
+date_utc=2026-12-23T19:15:45Z
+node=v22.23.4
+npm=10.9.9
+os=win32
+win_build=Microsoft Windows [版本 10.0.26300.10253]
+next=15.5.31
+react=19.0.0
+vitest=2.1.8
+typescript=5.7.2
+jsdom=26.0.0
+git=git version 2.55.0.windows.3

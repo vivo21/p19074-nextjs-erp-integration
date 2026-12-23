@@ -1,0 +1,37 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p19074-nextjs-erp-integration[39m
+
+ [32m✓[39m verifier/signature.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m verifier/idempotency.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 25[2mms[22m[39m
+ [31m❯[39m verifier/ordering.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[90m 31[2mms[22m[39m
+[31m   [31m×[31m 快照版本乱序（拦库存回退）[2m > [22mt3 同版本快照（重传）→ stale，不改库存[90m 10[2mms[22m[31m[39m
+[31m     → expected 'applied' to be 'stale' // Object.is equality[39m
+ [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 32[2mms[22m[39m
+ [32m✓[39m verifier/regression.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 32[2mms[22m[39m
+ [32m✓[39m verifier/reconcile.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 100[2mms[22m[39m
+ [32m✓[39m verifier/web.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[90m 125[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/ordering.test.ts[2m > [22m快照版本乱序（拦库存回退）[2m > [22mt3 同版本快照（重传）→ stale，不改库存
+[31m[1mAssertionError[22m: expected 'applied' to be 'stale' // Object.is equality[39m
+
+Expected: [32m"stale"[39m
+Received: [31m"applied"[39m
+
+[36m [2m❯[22m verifier/ordering.test.ts:[2m31:25[22m[39m
+    [90m 29| [39m  [34mit[39m([32m"t3 同版本快照（重传）→ stale，不改库存"[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m 30| [39m    [35mconst[39m body [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34mwebhookSigned[39m([34msetEvent[39m([32m"evt-t3"[39m[33m,[39m [32m"[39m…
+    [90m 31| [39m    [34mexpect[39m(body[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"stale"[39m)[33m;[39m
+    [90m   | [39m                        [31m^[39m
+    [90m 32| [39m    [35mconst[39m row [33m=[39m [35mawait[39m [34mrowOf[39m([32m"W-001"[39m)[33m;[39m
+    [90m 33| [39m    [34mexpect[39m(row[33m.[39mqty)[33m.[39m[34mtoBe[39m([34m29[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m32 passed[39m[22m[90m (33)[39m
+[2m   Start at [22m 03:02:46
+[2m   Duration [22m 1.68s[2m (transform 267ms, setup 0ms, collect 841ms, tests 367ms, environment 843ms, prepare 1.10s)[22m
+

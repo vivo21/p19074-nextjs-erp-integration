@@ -1,0 +1,37 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p19074-nextjs-erp-integration[39m
+
+ [32m✓[39m verifier/signature.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+ [32m✓[39m verifier/ordering.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 33[2mms[22m[39m
+ [32m✓[39m verifier/regression.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 33[2mms[22m[39m
+ [31m❯[39m verifier/idempotency.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[90m 33[2mms[22m[39m
+[31m   [31m×[31m event_id 幂等（拦重复入账）[2m > [22md4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate[90m 11[2mms[22m[31m[39m
+[31m     → expected 'stale' to be 'duplicate' // Object.is equality[39m
+ [32m✓[39m verifier/reconcile.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 103[2mms[22m[39m
+ [32m✓[39m verifier/web.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[90m 147[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/idempotency.test.ts[2m > [22mevent_id 幂等（拦重复入账）[2m > [22md4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
+[31m[1mAssertionError[22m: expected 'stale' to be 'duplicate' // Object.is equality[39m
+
+Expected: [32m"[7mduplicat[27me"[39m
+Received: [31m"[7mstal[27me"[39m
+
+[36m [2m❯[22m verifier/idempotency.test.ts:[2m45:27[22m[39m
+    [90m 43| [39m    [34mexpect[39m(first[33m.[39mapplied)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 44| [39m    [35mconst[39m second [33m=[39m [35mawait[39m [34mjsonOf[39m([35mawait[39m [34mwebhookSigned[39m(raw))[33m;[39m
+    [90m 45| [39m    [34mexpect[39m(second[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"duplicate"[39m)[33m;[39m
+    [90m   | [39m                          [31m^[39m
+    [90m 46| [39m    [34mexpect[39m(second[33m.[39mapplied)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m 47| [39m    [35mconst[39m events [33m=[39m ([35mawait[39m [34mjsonOf[39m([35mawait[39m [34mlogGET[39m()))[33m.[39mevents[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m32 passed[39m[22m[90m (33)[39m
+[2m   Start at [22m 03:01:51
+[2m   Duration [22m 1.87s[2m (transform 330ms, setup 0ms, collect 947ms, tests 392ms, environment 1.01s, prepare 1.03s)[22m
+
