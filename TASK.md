@@ -84,13 +84,14 @@ missing 恒报空。要求：跟游标到尽头（65 行 = 3 页）；先攒齐�
 
 ## 4. 判分口径
 
-`verifier/` 共 33 例：契约 6（c1–c6）+ 回归 5（r1–r5）+ 签名 5（s1–s5）
-+ 幂等 4（d1–d4）+ 版本乱序 4（t1–t4）+ 对账 4（p1–p4，连 mock ERP 的
-**进程内真 HTTP**，随机端口 + 真 fetch）+ 前端 5（f1–f5，jsdom）。
+`verifier/` 共 34 例：契约 6（c1–c6）+ 回归 5（r1–r5）+ 签名 5（s1–s5）
++ 幂等 4（d1–d4）+ 版本乱序 4（t1–t4）+ 对账 5（p1–p5，连 mock ERP 的
+**进程内真 HTTP**，随机端口 + 真 fetch；p5 用第 2 页返回 500 的 mock 验证
+「任何一页失败整轮作废」）+ 前端 5（f1–f5，jsdom）。
 
-- 初始 workspace：恰好 **13 failed / 20 passed**（挂 s2/s3/s4 + d1/d2/d4
-  + t1/t3/t4 + p1/p2/p3 + f3，正是五处报障对应案例）。
-- 修复后：33/33。
+- 初始 workspace：恰好 **14 failed / 20 passed**（挂 s2/s3/s4 + d1/d2/d4
+  + t1/t3/t4 + p1/p2/p3/p5 + f3，正是五处报障对应案例）。
+- 修复后：34/34。
 - verifier 只依赖 route handler 签名、`inventory.reset()` 测试夹具、
   mock ERP handler 与 `ERP_BASE_URL` 运行时读取、页面契约属性；
   不依赖任何特定修复结构。**不得修改 `verifier/`、`erp-mock/` 与

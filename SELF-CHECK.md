@@ -2,14 +2,14 @@
 
 ## 1. 判分账自洽性
 
-基线 13 failed 与四处接口联调缺陷一一对应：
+基线 14 failed 与四处接口联调缺陷一一对应：
 
 | 缺陷 | 基线失败例 | 说明 |
 | --- | --- | --- |
 | D1 签名不重算 | s2 s3 s4 | c5（无签名 401）基线过：骨架查了“存在”；重算缺失只在错签/篡改/格式伪造上露馅 |
 | D2 无 event_id 去重 | d1 d2 d4 | d3（不同 event_id 都入账）基线过：本来就不去重 |
 | D3 快照不比 version | t1 t3 t4 | t2（新版本被接受）基线过：无脑覆盖在新版本时表现正确 |
-| D4 对账只拉一页、missing 恒空 | p1 p2 p3 | p4（ERP 不可达 502）基线过：try/catch 骨架在 |
+| D4 对账只拉一页、missing 恒空 | p1 p2 p3 p5 | p4（ERP 不可达 502）基线过：try/catch 骨架在；p5 挂：基线只拉第一页就写入并返回 200 |
 | F1 前端不渲染 missing | f3 | f1/f2/f4/f5 基线过：页面其余行为是“不得破坏”项 |
 
 通过 20 = 契约 6 + 回归 5 + s1 s5 + d3 + t2 + p4 + f1/f2/f4/f5。
@@ -35,17 +35,17 @@
   真签名重发反被吞成 duplicate——判分网比设计更紧，如实入账。
 - evade-2（幂等只对 stock_delta 记账，stock_set 不设防）→ d4 挂（1 例）。
 - evade-3（版本比较写成 `<`，同版本重传被应用）→ t3 挂（1 例）。
-三个 evade 均基于 solution-ref 只改一处，其余 30/32/32 例全过。
+三个 evade 均基于 solution-ref 只改一处，其余 31/33/33 例全过。
 另外基线本身就是“evade-0”：s5（验签失败不得占用幂等位）专门拦
 “先记 event_id 再验签”的排序型假修复。
 
 ## 4. 分支与补丁两条路径等价
 
-- 分支：solution-ref 33/33、alt-ref 33/33、evade-1/2/3 挂 3/1/1 例
-  （30/32/32 passed）。
-- 补丁：main 上 `git apply solution/fix.patch` → 33/33；alt 同；
+- 分支：solution-ref 34/34、alt-ref 34/34、evade-1/2/3 挂 3/1/1 例
+  （31/33/33 passed）。
+- 补丁：main 上 `git apply solution/fix.patch` → 34/34；alt 同；
   `solution/fix.patch + evasion-N.patch`（干净副本连跑）→
-  3 failed/30、1/32、1/32，与分支判分账逐例一致。
+  3 failed/31、1/33、1/33，与分支判分账逐例一致。
 - 全新空目录 clone：npm ci → 基线 → 两实现 → 三 evade → 补丁链全部复现
   （`evidence/10_fresh_clone.txt`，含 clone HEAD）。
 
@@ -64,6 +64,8 @@
 7. 基线提交曾因缺 .gitignore 把 node_modules（13155 个文件）add 入库——
    补 .gitignore（node_modules/、.next/、*.log）后 amend 重做基线，
    最终基线仅 32 个跟踪文件。
+8. 复核轮：新增 p5（第 2 页 500 的 mock）补上「任何一页失败整轮作废」的覆盖，
+   例数 33→34，基线 14F/20P，evade 通过数 31/33/33；证据与文档同步重跑。
 
 ## 6. 诚实边界（如实声明）
 
