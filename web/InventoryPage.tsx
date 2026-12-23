@@ -7,7 +7,8 @@ import { useCallback, useEffect, useState } from "react";
  * 契约（TASK.md §4）：库存行 div[data-row]；总数 [data-total]；
  * 对账报表 [data-report]；事件日志行 [data-log-row]，结果徽章 [data-outcome]；
  * 错误提示 role="alert"。
- * 联调缺陷 F1：对账报表只渲染数量，不展示 missing（ERP 台账缺失的在库 sku）。
+ * 修复版：对账报表补 [data-missing] 区块——missing 是「在库但 ERP 台账没有」的
+ * sku 清单，运维要的就是这份差异，只报数量等于没报。
  */
 
 export interface StockRowView {
@@ -102,6 +103,11 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
         <div data-report>
           对账 {report.pages} 页 {report.rows} 行：{report.applied} 行更新 /{" "}
           {report.skipped_stale} 行跳过
+        </div>
+      ) : null}
+      {report ? (
+        <div data-missing>
+          ERP 台账缺失 {report.missing.length} 个在库 sku：{report.missing.join("、")}
         </div>
       ) : null}
       <div data-total>{items.length}</div>

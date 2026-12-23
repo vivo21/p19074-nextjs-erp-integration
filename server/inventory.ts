@@ -25,6 +25,7 @@ export interface LogEntry {
 class Inventory {
   private stock = new Map<string, StockRow>();
   private log: LogEntry[] = [];
+  private seen = new Set<string>();
 
   constructor() {
     this.reset();
@@ -39,6 +40,18 @@ class Inventory {
       ])
     );
     this.log = [];
+    this.seen = new Set();
+  }
+
+  /**
+   * 幂等位：首次见到的 event_id 返回 true（同时占用），重放返回 false。
+   * 检查与占用做成一步，路由端才能把「占用+写入」放进同一同步临界区，
+   * 并发推送同一事件时恰好一个请求进入写入分支。
+   */
+  markSeen(eventId: string): boolean {
+    if (this.seen.has(eventId)) return false;
+    this.seen.add(eventId);
+    return true;
   }
 
   /** 全部库存，按 sku 升序（接口的稳定顺序）。 */
