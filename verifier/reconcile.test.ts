@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { ERP_ROWS, inventoryGET, jsonOf, reconcilePOST, resetAll, startErp } from "./helpers";
 
 beforeEach(() => resetAll());
@@ -56,5 +58,49 @@ describe("游标分页对账（连 mock ERP，进程内真 HTTP）", () => {
     expect((await jsonOf(res)).error.code).toBe("erp_unreachable");
     const body = await jsonOf(await inventoryGET());
     expect(body.total).toBe(35);
+  });
+
+  it("p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存", async () => {
+    let hits = 0;
+    const flaky = http.createServer((req, res) => {
+      hits++;
+      const url = new URL(req.url ?? "/", "http://erp.local");
+      res.setHeader("content-type", "application/json");
+      if (url.pathname !== "/erp/v1/stock") {
+        res.writeHead(404);
+        res.end(JSON.stringify({ error: { code: "not_found" } }));
+        return;
+      }
+      if (!url.searchParams.get("cursor")) {
+        res.writeHead(200);
+        res.end(
+          JSON.stringify({
+            rows: [{ sku: "W-001", qty: 1, version: 100 }],
+            next_cursor: "o25",
+            total: 65,
+          })
+        );
+        return;
+      }
+      res.writeHead(500);
+      res.end(JSON.stringify({ error: { code: "boom" } }));
+    });
+    await new Promise<void>((r) => flaky.listen(0, "127.0.0.1", r));
+    const port = (flaky.address() as AddressInfo).port;
+    process.env.ERP_BASE_URL = `http://127.0.0.1:${port}`;
+    try {
+      const res = await reconcilePOST();
+      expect(res.status).toBe(502);
+      expect((await jsonOf(res)).error.code).toBe("erp_error");
+      expect(hits).toBeGreaterThanOrEqual(2);
+      const body = await jsonOf(await inventoryGET());
+      const w001 = body.items.find((r: any) => r.sku === "W-001");
+      expect(w001.qty).toBe(29);
+      expect(w001.version).toBe(8);
+      expect(body.total).toBe(35);
+    } finally {
+      await new Promise<void>((r) => flaky.close(() => r()));
+      if (erp) process.env.ERP_BASE_URL = erp.base;
+    }
   });
 });
