@@ -1,76 +1,61 @@
-2026-12-23T19:31:29Z
-clone_head=034a091
+2026-12-24T07:20:00Z
+clone_head=1a12d49
 branches=origin/HEAD->origin/main origin/alt-ref origin/evade-1 origin/evade-2 origin/evade-3 origin/main origin/solution-ref 
-npm_ci_exit=0 pkgs=added 189 packages in 27s
-== baseline (main) ==
- Test Files  5 failed | 2 passed (7)
-      Tests  13 failed | 20 passed (33)
-  FAIL: d1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次
-  FAIL: d2 同一事件并发三次：恰好一次 applied，库存只加一次
-  FAIL: d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
-  FAIL: f3 报表必须列出 missing：缺失数量与 sku 都在页面上
-  FAIL: p1 三页 65 行全部应用：报表口径正确，ERP 新 sku 入库
-  FAIL: p2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku
-  FAIL: p3 第二次对账（ERP 未变）：0 applied / 65 stale / missing 不变
-  FAIL: s2 错误密钥签名 → 401 invalid_signature，库存不变
-  FAIL: s3 签名后偷改 body（qty 变化）→ 401，库存不变
-  FAIL: s4 签名格式伪造（换前缀 / 截断）→ 401
-  FAIL: t1 旧版本快照 → stale，库存不动（W-001 当前 v8，推 v3）
-  FAIL: t3 同版本快照（重传）→ stale，不改库存
-  FAIL: t4 乱序到达（先 v9 后 v7）：终态保持 v9
-== main + solution/fix.patch ==
- Test Files  7 passed (7)
-      Tests  33 passed (33)
-== main + alt/fix.patch ==
- Test Files  7 passed (7)
-      Tests  33 passed (33)
-== main + solution + evasion-1 ==
- Test Files  1 failed | 6 passed (7)
-      Tests  3 failed | 30 passed (33)
-  FAIL: s2 错误密钥签名 → 401 invalid_signature，库存不变
-  FAIL: s3 签名后偷改 body（qty 变化）→ 401，库存不变
-  FAIL: s5 签名合法但事件被重放前库存先查签名：签名失败不留日志副作用
-== main + solution + evasion-2 ==
- Test Files  1 failed | 6 passed (7)
-      Tests  1 failed | 32 passed (33)
-  FAIL: d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
-== main + solution + evasion-3 ==
- Test Files  1 failed | 6 passed (7)
-      Tests  1 failed | 32 passed (33)
-  FAIL: t3 同版本快照（重传）→ stale，不改库存
-== branch tips (checkout + run) ==
-solution-ref:
- Test Files  7 passed (7)
-      Tests  33 passed (33)
-alt-ref:
- Test Files  7 passed (7)
-      Tests  33 passed (33)
-evade-1:
- Test Files  1 failed | 6 passed (7)
-      Tests  3 failed | 30 passed (33)
-  FAIL: s2 错误密钥签名 → 401 invalid_signature，库存不变
-  FAIL: s3 签名后偷改 body（qty 变化）→ 401，库存不变
-  FAIL: s5 签名合法但事件被重放前库存先查签名：签名失败不留日志副作用
-evade-2:
- Test Files  1 failed | 6 passed (7)
-      Tests  1 failed | 32 passed (33)
-  FAIL: d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
-evade-3:
- Test Files  1 failed | 6 passed (7)
-      Tests  1 failed | 32 passed (33)
-  FAIL: t3 同版本快照（重传）→ stale，不改库存
-== forbidden-word scan (all refs in clone) ==
+clone rc=0
+clone HEAD: 1a12d49c0a6c17cf57eb065e8bb7edb092940b72
+remotes: origin/HEAD -> origin/main origin/alt-ref origin/evade-1 origin/evade-2 origin/evade-3 origin/main origin/solution-ref
+npm ci rc=0
+
+== baseline main == rc=1
+FAIL  verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次
+FAIL  verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d2 同一事件并发三次：恰好一次 applied，库存只加一次
+FAIL  verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
+FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t1 旧版本快照 → stale，库存不动（W-001 当前 v8，推 v3）
+FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
+FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t4 乱序到达（先 v9 后 v7）：终态保持 v9
+FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p1 三页 65 行全部应用：报表口径正确，ERP 新 sku 入库
+FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku
+FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p3 第二次对账（ERP 未变）：0 applied / 65 stale / missing 不变
+FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存
+FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s4 签名格式伪造（换前缀 / 截断）→ 401
+FAIL  verifier/web.test.tsx > 同步台页面 > f3 报表必须列出 missing：缺失数量与 sku 都在页面上
+Test Files  5 failed | 2 passed (7)
+Tests  14 failed | 20 passed (34)
+
+== main + solution/fix.patch == rc=0
+Test Files  7 passed (7)
+Tests  34 passed (34)
+
+== main + alt/fix.patch == rc=0
+Test Files  7 passed (7)
+Tests  34 passed (34)
+
+== main + solution + evasion-1 == rc=1
+FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s5 签名合法但事件被重放前库存先查签名：签名失败不留日志副作用
+Test Files  1 failed | 6 passed (7)
+Tests  3 failed | 31 passed (34)
+
+== main + solution + evasion-2 == rc=1
+FAIL  verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
+Test Files  1 failed | 6 passed (7)
+Tests  1 failed | 33 passed (34)
+
+== main + solution + evasion-3 == rc=1
+FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
+Test Files  1 failed | 6 passed (7)
+Tests  1 failed | 33 passed (34)
+
+== main typecheck == rc=0
+
+
+== forbidden-word scan (clone refs) ==
 main hits=0
 origin/solution-ref hits=0
 origin/alt-ref hits=0
 origin/evade-1 hits=0
 origin/evade-2 hits=0
 origin/evade-3 hits=0
-== CRLF in blobs (all refs) ==
-main crlf_files=0
-origin/solution-ref crlf_files=0
-origin/alt-ref crlf_files=0
-origin/evade-1 crlf_files=0
-origin/evade-2 crlf_files=0
-origin/evade-3 crlf_files=0
-cleanup_done

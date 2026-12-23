@@ -60,7 +60,7 @@
 6. verifier 初稿 s3/d2/r4 引用了 W-002——在库种子只有奇数 sku + W-071..75，
    W-002 不在库，d2/s3 的失败形态失真（行不存在/被凭空创建）。
    三例改用 W-005（qty 36/v9，当场从种子 JSON 回读核对），
-   基线判分账不受影响（仍 13 failed / 20 passed，失败名单逐例一致）。
+   基线判分账不受影响（当时 33 例口径仍 13 failed / 20 passed，失败名单逐例一致）。
 7. 基线提交曾因缺 .gitignore 把 node_modules（13155 个文件）add 入库——
    补 .gitignore（node_modules/、.next/、*.log）后 amend 重做基线，
    最终基线仅 32 个跟踪文件。

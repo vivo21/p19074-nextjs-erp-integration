@@ -1,17 +1,44 @@
-[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 
-[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p19074-nextjs-erp-integration[39m
+ RUN  v2.1.8 D:/ClawHunt/deliverables/p19074-nextjs-erp-integration
 
- [32m✓[39m verifier/signature.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 19[2mms[22m[39m
- [32m✓[39m verifier/ordering.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 19[2mms[22m[39m
- [32m✓[39m verifier/idempotency.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 22[2mms[22m[39m
- [32m✓[39m verifier/regression.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 29[2mms[22m[39m
- [32m✓[39m verifier/contract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 29[2mms[22m[39m
- [32m✓[39m verifier/reconcile.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 95[2mms[22m[39m
- [32m✓[39m verifier/web.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[90m 151[2mms[22m[39m
+ ✓ verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s1 合法签名被接受
+ ✓ verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s4 签名格式伪造（换前缀 / 截断）→ 401
+ ✓ verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s5 签名合法但事件被重放前库存先查签名：签名失败不留日志副作用
+ ✓ verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次
+ ✓ verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d2 同一事件并发三次：恰好一次 applied，库存只加一次
+ ✓ verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d3 不同 event_id 是两个事实：都入账
+ ✓ verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t1 旧版本快照 → stale，库存不动（W-001 当前 v8，推 v3）
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t2 更新版本快照 → applied
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t4 乱序到达（先 v9 后 v7）：终态保持 v9
+ ✓ verifier/regression.test.ts > 既有功能回归 > r1 种子数据与公式一致：W-001=29/8、W-059=82/9、W-075=13/4
+ ✓ verifier/regression.test.ts > 既有功能回归 > r2 stock_delta 生效：W-001 +5 → 34，版本 +1
+ ✓ verifier/regression.test.ts > 既有功能回归 > r3 stock_set 更新版本生效：W-001 v12 → qty/版本都落
+ ✓ verifier/regression.test.ts > 既有功能回归 > r4 事件只动目标 sku：改 W-005 不影响 W-003
+ ✓ verifier/regression.test.ts > 既有功能回归 > r5 日志顺序：最新在前
+ ✓ verifier/contract.test.ts > 接口契约 > c1 库存回显：35 行、按 sku 升序、字段齐全
+ ✓ verifier/contract.test.ts > 接口契约 > c2 缺 event_id → 422 invalid_event_id
+ ✓ verifier/contract.test.ts > 接口契约 > c3 未知事件类型 → 422 unknown_event_type
+ ✓ verifier/contract.test.ts > 接口契约 > c4 字段级校验：delta=0 → invalid_delta；qty=-3 → invalid_qty
+ ✓ verifier/contract.test.ts > 接口契约 > c5 无签名头 → 401 missing_signature（且库存不变）
+ ✓ verifier/contract.test.ts > 接口契约 > c6 事件日志：初始为空；成功事件后可见且带 event_id/type/outcome
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p1 三页 65 行全部应用：报表口径正确，ERP 新 sku 入库
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p3 第二次对账（ERP 未变）：0 applied / 65 stale / missing 不变
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p4 ERP 连不上 → 502 erp_unreachable，库存不被改动
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存
+ ✓ verifier/web.test.tsx > 同步台页面 > f1 初始加载：库存行数与 [data-total] 一致
+ ✓ verifier/web.test.tsx > 同步台页面 > f2 点击对账：报表行显示页数/更新/跳过数量
+ ✓ verifier/web.test.tsx > 同步台页面 > f3 报表必须列出 missing：缺失数量与 sku 都在页面上
+ ✓ verifier/web.test.tsx > 同步台页面 > f4 事件日志按结果渲染中文徽章
+ ✓ verifier/web.test.tsx > 同步台页面 > f5 库存接口故障 → role=alert 中文提示
 
-[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
-[2m      Tests [22m [1m[32m33 passed[39m[22m[90m (33)[39m
-[2m   Start at [22m 02:53:40
-[2m   Duration [22m 1.79s[2m (transform 334ms, setup 0ms, collect 974ms, tests 364ms, environment 930ms, prepare 1.04s)[22m
+ Test Files  7 passed (7)
+      Tests  34 passed (34)
+   Start at  07:06:10
+   Duration  1.33s (transform 291ms, setup 0ms, collect 796ms, tests 301ms, environment 630ms, prepare 956ms)
 
