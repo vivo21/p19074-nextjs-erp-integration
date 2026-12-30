@@ -1,97 +1,194 @@
 diff --git a/app/api/sync/reconcile/route.ts b/app/api/sync/reconcile/route.ts
-index 77a43a8..f1eb44a 100644
+index 4b31b36..b74cc52 100644
 --- a/app/api/sync/reconcile/route.ts
 +++ b/app/api/sync/reconcile/route.ts
-@@ -1,10 +1,13 @@
+@@ -1,40 +1,153 @@
  import { inventory } from "../../../../server/inventory";
 -import { erpBaseUrl, RECONCILE_PAGE_SIZE } from "../../../../server/config";
-+import { erpBaseUrl, RECONCILE_MAX_PAGES, RECONCILE_PAGE_SIZE } from "../../../../server/config";
++import {
++  erpBaseUrl,
++  RECONCILE_MAX_ATTEMPTS,
++  RECONCILE_MAX_PAGES,
++  RECONCILE_PAGE_SIZE,
++} from "../../../../server/config";
  
  /**
 - * 全量对账（初始 workspace）。
 - * 联调缺陷 D4：只拉第一页就收工（next_cursor 被无视），
 - * 后半本 ERP 台账永远不同步；missing（我方有、ERP 没有）恒报空。
-+ * 全量对账（alt-ref，第二正确实现）。
-+ * 与参考解同一口径、不同写法：
-+ * - 翻页用 do/while，把整页对象攒进 pagesList，最后 flatMap 出行；
-+ * - cursor 走 encodeURIComponent 显式转义（游标是不可信外部字符串）；
-+ * - 落库走逐行 SELECT ... FOR UPDATE 行锁后比较版本（不是条件 UPDATE）。
-+ * 语义不变：跟 next_cursor 到尽头；先攒齐再一次写入，任何一页失败整轮作废。
++ * 全量对账（alt-ref，PostgreSQL 落库，可断点续跑 + 失败重试 + 死信再处理）。
++ * - 每次成功拉回一页，就把该页写入 reconcile_items（pending）并与 cursor 同事务推进；
++ * - 所有页到 next_cursor=null 后，才在一个事务里应用库存并生成逐 SKU 差异表；
++ * - 失败 attempts+1，保留游标/暂存页；达到 3 次转 dead_letter；
++ * - 普通 POST 遇到死信返回 409；body `{action:"requeue", run_id}` 重新入队并立即从断点处理；
++ * - 与参考解不同：收尾逐行 SELECT ... FOR UPDATE 行锁后比较版本（见 inventory.finishReconcileRun）。
++ * - GET 返回最新一轮报表（含差异明细），没有运行时返回 null。
   */
  
  export const dynamic = "force-dynamic";
-@@ -13,28 +16,48 @@ function err(status: number, code: string, message: string) {
-   return Response.json({ error: { code, message } }, { status });
+ 
+-function err(status: number, code: string, message: string) {
+-  return Response.json({ error: { code, message } }, { status });
++function err(status: number, code: string, message: string, extra: Record<string, unknown> = {}) {
++  return Response.json({ error: { code, message }, ...extra }, { status });
  }
  
-+interface ErpRow {
-+  sku: string;
-+  qty: number;
-+  version: number;
-+}
-+
-+interface ErpPage {
-+  rows: ErpRow[];
-+  next_cursor: string | null;
-+}
-+
- export async function POST() {
+-export async function POST(_req: Request) {
 -  const url = `${erpBaseUrl()}/erp/v1/stock?limit=${RECONCILE_PAGE_SIZE}`;
 -  let res: Response;
--  try {
++async function readAction(req?: Request): Promise<{
++  action?: string;
++  run_id?: number;
++  invalid?: boolean;
++}> {
++  if (!req) return {};
++  const text = await req.text();
++  if (!text.trim()) return {};
++  let body: any;
+   try {
 -    res = await fetch(url, { cache: "no-store" });
--  } catch {
++    body = JSON.parse(text);
+   } catch {
 -    return err(502, "erp_unreachable", "无法连接 ERP 服务");
--  }
++    return { invalid: true };
+   }
 -  if (!res.ok) return err(502, "erp_error", "ERP 返回了异常状态");
 -
 -  const page = (await res.json()) as {
 -    rows: { sku: string; qty: number; version: number }[];
--  };
-+  const base = erpBaseUrl();
-+  const pagesList: ErpPage[] = [];
-+  let cursor: string | null = null;
-+  do {
-+    const qs =
-+      cursor === null
-+        ? `limit=${RECONCILE_PAGE_SIZE}`
-+        : `limit=${RECONCILE_PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`;
-+    let res: Response;
-+    try {
-+      res = await fetch(`${base}/erp/v1/stock?${qs}`, { cache: "no-store" });
-+    } catch {
-+      return err(502, "erp_unreachable", "无法连接 ERP 服务");
-+    }
-+    if (!res.ok) return err(502, "erp_error", "ERP 返回了异常状态");
-+    const page = (await res.json()) as ErpPage;
-+    pagesList.push(page);
-+    cursor = page.next_cursor;
-+  } while (cursor !== null && pagesList.length < RECONCILE_MAX_PAGES);
-+
-+  const rows = pagesList.flatMap((p) => p.rows);
-   const at = new Date().toISOString();
++  if (!body || typeof body !== "object" || Array.isArray(body)) return { invalid: true };
++  return {
++    action: typeof body.action === "string" ? body.action : undefined,
++    run_id: body.run_id === undefined ? undefined : body.run_id,
+   };
+-  const at = new Date().toISOString();
 -  const r = await inventory.reconcileApply(page.rows, at);
-+  const r = await inventory.reconcileApplyLocked(rows, at);
- 
-   return Response.json({
+-
+-  return Response.json({
 -    pages: 1,
 -    rows: page.rows.length,
-+    pages: pagesList.length,
-+    rows: rows.length,
-     applied: r.applied,
-     skipped_stale: r.stale,
+-    applied: r.applied,
+-    skipped_stale: r.stale,
 -    missing: [] as string[],
-+    missing: r.missing,
-     diff: r.diff,
-   });
+-    diff: r.diff,
+-  });
++}
++
++async function failRun(runId: number, code: string, message: string): Promise<Response> {
++  try {
++    const state = await inventory.failReconcileRun(runId, code, message);
++    return err(502, code, message, {
++      run_id: runId,
++      attempts: Number(state.attempts),
++      status: state.status,
++    });
++  } catch {
++    return err(500, "server_error", "对账失败状态写入异常");
++  }
++}
++
++export async function GET(): Promise<Response> {
++  return Response.json(await inventory.getLatestReconcileReport());
++}
++
++export async function POST(req: Request): Promise<Response> {
++  let parsed: { action?: string; run_id?: number; invalid?: boolean };
++  try {
++    parsed = await readAction(req);
++  } catch {
++    return err(400, "invalid_json", "请求体不是合法 JSON");
++  }
++  if (parsed.invalid) return err(400, "invalid_json", "请求体不是合法 JSON");
++
++  let open = await inventory.getOpenRun();
++  let runId: number;
++  if (parsed.action === "requeue") {
++    if (!Number.isInteger(parsed.run_id) || Number(parsed.run_id) <= 0) {
++      return err(422, "invalid_run_id", "run_id 必须是正整数");
++    }
++    const target = Number(parsed.run_id);
++    if (!open || Number(open.id) !== target || open.status !== "dead_letter") {
++      return err(409, "reconcile_not_dead_letter", "只有当前 dead_letter 运行可以再处理");
++    }
++    const ok = await inventory.requeueRun(target);
++    if (!ok) return err(409, "reconcile_not_dead_letter", "该运行不在 dead_letter 状态");
++    runId = target;
++  } else if (parsed.action !== undefined) {
++    return err(400, "unknown_action", "对账只支持 action=requeue");
++  } else {
++    if (open?.status === "dead_letter") {
++      return err(409, "reconcile_dead_letter", "重试已耗尽并留档，请显式 requeue 再处理", {
++        run_id: Number(open.id),
++        attempts: Number(open.attempts),
++        status: open.status,
++      });
++    }
++    if (open) runId = Number(open.id);
++    else runId = await inventory.createRun(RECONCILE_MAX_ATTEMPTS);
++  }
++
++  let cursor: string | null = open?.cursor ?? null;
++  // 所有页已成功暂存但上一轮收尾失败（cursor=null 且 pages>0）时，直接重试收尾，
++  // 不重新拉取任何页，因此不会重复入账也不会重复累计 pages。
++  if (open && cursor === null && Number(open.pages) > 0) {
++    try {
++      return Response.json(await inventory.finishReconcileRun(runId));
++    } catch {
++      return failRun(runId, "server_error", "对账收尾写入异常，可从断点继续");
++    }
++  }
++  const base = erpBaseUrl();
++  for (;;) {
++    const q = new URLSearchParams({ limit: String(RECONCILE_PAGE_SIZE) });
++    if (cursor !== null) q.set("cursor", cursor);
++    let res: Response;
++    try {
++      res = await fetch(`${base}/erp/v1/stock?${q.toString()}`, { cache: "no-store" });
++    } catch {
++      return failRun(runId, "erp_unreachable", "无法连接 ERP 服务");
++    }
++    if (!res.ok) return failRun(runId, "erp_error", "ERP 返回了异常状态");
++
++    let page: {
++      rows?: { sku: string; qty: number; version: number }[];
++      next_cursor?: string | null;
++    };
++    try {
++      page = (await res.json()) as typeof page;
++    } catch {
++      return failRun(runId, "erp_error", "ERP 返回的不是合法 JSON");
++    }
++    const rows = Array.isArray(page.rows) ? page.rows : [];
++    const nextCursor =
++      typeof page.next_cursor === "string" && page.next_cursor.length > 0
++        ? page.next_cursor
++        : null;
++    let staged;
++    try {
++      staged = await inventory.stageReconcilePage(runId, rows, nextCursor);
++    } catch {
++      return failRun(runId, "server_error", "对账游标或暂存页写入异常");
++    }
++    if (nextCursor === null) {
++      try {
++        return Response.json(await inventory.finishReconcileRun(runId));
++      } catch {
++        return failRun(runId, "server_error", "对账收尾写入异常，可从断点继续");
++      }
++    }
++    if (Number(staged.pages) >= RECONCILE_MAX_PAGES) {
++      return failRun(runId, "reconcile_page_limit", "ERP 游标超过最大页数仍未结束");
++    }
++    cursor = nextCursor;
++  }
  }
 diff --git a/app/api/webhook/erp/route.ts b/app/api/webhook/erp/route.ts
-index c009cbd..1286d81 100644
+index c009cbd..bb0ad98 100644
 --- a/app/api/webhook/erp/route.ts
 +++ b/app/api/webhook/erp/route.ts
-@@ -1,11 +1,14 @@
+@@ -1,11 +1,13 @@
  import { inventory } from "../../../../server/inventory";
-+import { WEBHOOK_SECRET } from "../../../../server/config";
++import { WEBHOOK_MAX_SKEW_SECONDS, WEBHOOK_SECRET } from "../../../../server/config";
  
  /**
 - * ERP webhook 接收（初始 workspace，PostgreSQL 持久化）。
@@ -100,16 +197,15 @@ index c009cbd..1286d81 100644
 - * D2 没有 event_id 幂等，重复推送会重复入账；
 - * D3 stock_set 不比 version，旧快照会把新库存覆盖回去。
 + * ERP webhook 接收（alt-ref，第二正确实现，PostgreSQL 持久化）。
-+ * 与参考解的两处路线差异（判定口径一致）：
-+ * - 验签走 Web Crypto subtle.verify 而非 node:crypto —— 证明协议不绑死
-+ *   某一家的 HMAC 实现；密钥 importKey 一次后复用。
++ * 与参考解的路线差异（判定口径一致）：
++ * - 验签走 Web Crypto subtle.verify 而非 node:crypto；签名原文仍是 `${timestamp}.${rawBody}`，
++ *   时间戳头 X-ERP-Timestamp 必须存在、是正的 Unix 秒整数且与当前时间相差不超过 300 秒；
 + * - 版本比较走事务内 SELECT ... FOR UPDATE 行锁后比较，而不是条件 UPDATE；
-+ *   幂等仍由 ledger.event_id 唯一索引 + ON CONFLICT DO NOTHING 兜底。
-+ * 验签仍在幂等之前——失败的尝试不得占用 event_id 的幂等位。
++ * - 幂等仍由 ledger.event_id 唯一索引 + ON CONFLICT DO NOTHING 兜底，且验签/时间窗在幂等之前。
   */
  
  export const dynamic = "force-dynamic";
-@@ -15,12 +18,44 @@ function err(status: number, code: string, message: string) {
+@@ -15,12 +17,73 @@ function err(status: number, code: string, message: string) {
  }
  
  const SKU_RE = /^SKU-\d{4,6}$/;
@@ -130,31 +226,62 @@ index c009cbd..1286d81 100644
 +  return hmacKeyPromise;
 +}
 +
-+async function signatureOk(raw: string, sig: string): Promise<boolean> {
-+  if (!sig.startsWith(SIG_PREFIX)) return false;
++/** 返回 null 表示请求合法，否则返回 401 族错误码。 */
++async function checkRequest(
++  raw: string,
++  sig: string | null,
++  timestampHeader: string | null
++): Promise<string | null> {
++  if (!sig) return "missing_signature";
++  if (!timestampHeader) return "missing_timestamp";
++  if (!/^\d+$/.test(timestampHeader)) return "invalid_timestamp";
++  const timestamp = Number(timestampHeader);
++  if (!Number.isSafeInteger(timestamp) || timestamp <= 0) return "invalid_timestamp";
++  if (!sig.startsWith(SIG_PREFIX)) return "invalid_signature";
 +  const hex = sig.slice(SIG_PREFIX.length);
-+  if (!HEX64_RE.test(hex)) return false;
++  if (!HEX64_RE.test(hex)) return "invalid_signature";
 +  const sigBytes = new Uint8Array(32);
 +  for (let i = 0; i < 32; i++) sigBytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-+  return crypto.subtle.verify("HMAC", await hmacKey(), sigBytes, new TextEncoder().encode(raw));
++  let verified = false;
++  try {
++    verified = await crypto.subtle.verify(
++      "HMAC",
++      await hmacKey(),
++      sigBytes,
++      new TextEncoder().encode(`${timestampHeader}.${raw}`)
++    );
++  } catch {
++    verified = false;
++  }
++  if (!verified) return "invalid_signature";
++  const now = Math.floor(Date.now() / 1000);
++  if (Math.abs(now - timestamp) > WEBHOOK_MAX_SKEW_SECONDS) return "timestamp_out_of_window";
++  return null;
 +}
++
++const SIG_ERROR_MESSAGES: Record<string, string> = {
++  missing_signature: "缺少 X-ERP-Signature 头",
++  missing_timestamp: "缺少 X-ERP-Timestamp 头",
++  invalid_timestamp: "X-ERP-Timestamp 必须是正的 Unix 秒整数",
++  invalid_signature: "签名校验失败",
++  timestamp_out_of_window: "请求时间戳超出 5 分钟窗口",
++};
  
  export async function POST(req: Request) {
    const raw = await req.text();
  
-   const sig = req.headers.get("x-erp-signature");
-   if (!sig) return err(401, "missing_signature", "缺少 X-ERP-Signature 头");
-+  let verified = false;
-+  try {
-+    verified = await signatureOk(raw, sig);
-+  } catch {
-+    verified = false;
-+  }
-+  if (!verified) return err(401, "invalid_signature", "签名校验失败");
+-  const sig = req.headers.get("x-erp-signature");
+-  if (!sig) return err(401, "missing_signature", "缺少 X-ERP-Signature 头");
++  const sigErr = await checkRequest(
++    raw,
++    req.headers.get("x-erp-signature"),
++    req.headers.get("x-erp-timestamp")
++  );
++  if (sigErr) return err(401, sigErr, SIG_ERROR_MESSAGES[sigErr] ?? "签名校验失败");
  
    let ev: Record<string, unknown>;
    try {
-@@ -43,8 +78,9 @@ export async function POST(req: Request) {
+@@ -43,8 +106,9 @@ export async function POST(req: Request) {
      const delta = Number(ev.delta);
      if (!Number.isInteger(delta) || delta === 0)
        return err(422, "invalid_delta", "delta 必须是非零整数");
@@ -166,7 +293,7 @@ index c009cbd..1286d81 100644
      return Response.json({ status: "applied", applied: true, event_id: eventId });
    }
  
-@@ -56,9 +92,14 @@ export async function POST(req: Request) {
+@@ -56,9 +120,14 @@ export async function POST(req: Request) {
        return err(422, "invalid_qty", "qty 必须是非负整数");
      if (!Number.isInteger(version) || version < 1)
        return err(422, "invalid_version", "version 必须是正整数");
@@ -185,17 +312,317 @@ index c009cbd..1286d81 100644
  
    return err(422, "unknown_event_type", "未知事件类型");
 diff --git a/server/inventory.ts b/server/inventory.ts
-index 998bef9..eec4615 100644
+index 998bef9..90fbbe6 100644
 --- a/server/inventory.ts
 +++ b/server/inventory.ts
-@@ -157,6 +157,133 @@ class Inventory {
+@@ -24,6 +24,29 @@ export interface LogEntry {
+   at: string;
+ }
+ 
++export interface ReconcileDiffItem {
++  sku: string;
++  erp_qty: number | null;
++  erp_version: number | null;
++  local_qty: number | null;
++  local_version: number | null;
++  diff_kind: "pending" | "match" | "qty" | "version" | "qty_version" | "missing";
++}
++
++export interface ReconcileReport {
++  run_id: number;
++  status: "running" | "failed" | "done" | "dead_letter";
++  attempts: number;
++  requeue_count: number;
++  pages: number;
++  rows: number;
++  applied: number;
++  skipped_stale: number;
++  missing: string[];
++  diff: number;
++  diff_items: ReconcileDiffItem[];
++}
++
+ interface ErpRow {
+   sku: string;
+   qty: number;
+@@ -157,6 +180,356 @@ class Inventory {
      }));
    }
  
++  /** 参考解：找到尚未结束的对账运行（running / failed / dead_letter），没有则 null。 */
++  async getOpenRun(): Promise<Record<string, any> | null> {
++    const res = await getPool().query(
++      `SELECT id, status, attempts, max_attempts, pages, rows, cursor, last_error,
++              dead_lettered_at, requeue_count
++         FROM reconcile_runs
++        WHERE status IN ('running', 'failed', 'dead_letter')
++        ORDER BY id DESC
++        LIMIT 1`
++    );
++    return res.rowCount ? res.rows[0] : null;
++  }
++
++  /** 新开一轮对账；max_attempts 来自 server/config.ts 的 RECONCILE_MAX_ATTEMPTS。 */
++  async createRun(maxAttempts: number): Promise<number> {
++    const res = await getPool().query(
++      "INSERT INTO reconcile_runs (max_attempts) VALUES ($1) RETURNING id",
++      [maxAttempts]
++    );
++    return Number(res.rows[0].id);
++  }
++
 +  /**
-+   * 第二套正确实现（alt-ref）：行锁后比较，而不是条件 UPDATE。
-+   * 幂等仍由 ledger.event_id 唯一索引兜底：INSERT ... ON CONFLICT DO NOTHING 占位；
-+   * 版本比较在事务内 SELECT ... FOR UPDATE 拿到行锁后再判，两条路线语义一致。
++   * 死信再处理：只有 dead_letter 状态可入队；attempts 归零开启新周期，
++   * requeue_count 累加，dead_lettered_at 保留作为曾进入死信的审计痕迹。
++   */
++  async requeueRun(runId: number): Promise<boolean> {
++    const res = await getPool().query(
++      `UPDATE reconcile_runs
++          SET status = 'failed',
++              attempts = 0,
++              requeue_count = requeue_count + 1,
++              updated_at = now()
++        WHERE id = $1 AND status = 'dead_letter'
++        RETURNING id`,
++      [runId]
++    );
++    return Boolean(res.rowCount);
++  }
++
++  /**
++   * 把一页成功拉回的 ERP 行写入差异表暂存（diff_kind=pending），并与游标在同一事务提交。
++   * rows 用 distinct SKU 计数，分页重复不会把同一 SKU 记成两行。
++   */
++  async stageReconcilePage(
++    runId: number,
++    rows: ErpRow[],
++    nextCursor: string | null
++  ): Promise<Record<string, any>> {
++    return withTransaction(async (c) => {
++      const run = await c.query(
++        "SELECT status FROM reconcile_runs WHERE id = $1 FOR UPDATE",
++        [runId]
++      );
++      if (!run.rowCount || !["running", "failed"].includes(run.rows[0].status)) {
++        throw new Error("reconcile run is not resumable");
++      }
++      for (const r of rows) {
++        await c.query(
++          `INSERT INTO reconcile_items (run_id, sku, erp_qty, erp_version, diff_kind)
++           VALUES ($1, $2, $3, $4, 'pending')
++           ON CONFLICT (run_id, sku) DO UPDATE
++             SET erp_qty = EXCLUDED.erp_qty,
++                 erp_version = EXCLUDED.erp_version,
++                 diff_kind = 'pending'`,
++          [runId, r.sku, r.qty, r.version]
++        );
++      }
++      const updated = await c.query(
++        `UPDATE reconcile_runs r
++            SET pages = r.pages + 1,
++                rows = (SELECT count(*)::int FROM reconcile_items i
++                         WHERE i.run_id = r.id AND i.erp_qty IS NOT NULL),
++                cursor = $2,
++                updated_at = now()
++          WHERE r.id = $1
++          RETURNING id, status, pages, rows, cursor, attempts, max_attempts`,
++        [runId, nextCursor]
++      );
++      return updated.rows[0];
++    });
++  }
++
++  /**
++   * 一次失败尝试：attempts+1；达到 max_attempts 转 dead_letter 并记录 dead_lettered_at。
++   * 游标与已暂存页保持不动，下一次从 cursor 继续。
++   */
++  async failReconcileRun(
++    runId: number,
++    code: string,
++    message: string
++  ): Promise<Record<string, any>> {
++    return withTransaction(async (c) => {
++      const cur = await c.query(
++        "SELECT attempts, max_attempts FROM reconcile_runs WHERE id = $1 FOR UPDATE",
++        [runId]
++      );
++      if (!cur.rowCount) throw new Error("reconcile run not found");
++      const attempts = Number(cur.rows[0].attempts) + 1;
++      const maxAttempts = Number(cur.rows[0].max_attempts);
++      const dead = attempts >= maxAttempts;
++      const updated = await c.query(
++        `UPDATE reconcile_runs
++            SET attempts = $2,
++                status = $3,
++                dead_lettered_at = CASE WHEN $3 = 'dead_letter' THEN now() ELSE dead_lettered_at END,
++                last_error = $4,
++                updated_at = now()
++          WHERE id = $1
++          RETURNING id, status, attempts, max_attempts, pages, rows, cursor, last_error`,
++        [runId, attempts, dead ? "dead_letter" : "failed", `${code}: ${message}`]
++      );
++      return updated.rows[0];
++    });
++  }
++
++  /**
++   * 收尾：所有页已暂存于 reconcile_items，此时才在一个 PostgreSQL 事务里应用库存，
++   * 并把暂存行结算为 match / qty / version / qty_version / missing 的最终差异表。
++   * 任何一步失败整体回滚，游标和暂存页仍在，重新 POST 可继续收尾。
++   */
++  async finishReconcileRun(runId: number): Promise<ReconcileReport> {
++    return withTransaction(async (c) => {
++      const runRes = await c.query(
++        "SELECT * FROM reconcile_runs WHERE id = $1 FOR UPDATE",
++        [runId]
++      );
++      if (!runRes.rowCount) throw new Error("reconcile run not found");
++      const run = runRes.rows[0];
++      if (!["running", "failed"].includes(run.status)) {
++        throw new Error("reconcile run is not finishable");
++      }
++      const staged = await c.query(
++        `SELECT sku, erp_qty, erp_version
++           FROM reconcile_items
++          WHERE run_id = $1 AND erp_qty IS NOT NULL
++          ORDER BY sku`,
++        [runId]
++      );
++      let applied = 0;
++      let stale = 0;
++      for (const r of staged.rows) {
++        // alt-ref：事务内行锁后比较版本，而不是条件 UPDATE ... WHERE version < EXCLUDED.version。
++        const cur = await c.query(
++          "SELECT version FROM inventory WHERE sku = $1 FOR UPDATE",
++          [r.sku]
++        );
++        if (!cur.rowCount) {
++          await c.query(
++            "INSERT INTO inventory (sku, supplier_id, qty, version, updated_at) VALUES ($1, $2, $3, $4, now())",
++            [r.sku, supplierIdOfSku(r.sku), Number(r.erp_qty), Number(r.erp_version)]
++          );
++          applied++;
++        } else if (Number(cur.rows[0].version) < Number(r.erp_version)) {
++          await c.query(
++            "UPDATE inventory SET qty = $2, version = $3, updated_at = now() WHERE sku = $1",
++            [r.sku, Number(r.erp_qty), Number(r.erp_version)]
++          );
++          applied++;
++        } else {
++          stale++;
++        }
++      }
++
++      await c.query(
++        `UPDATE reconcile_items ri
++            SET local_qty = i.qty,
++                local_version = i.version,
++                diff_kind = CASE
++                  WHEN i.qty = ri.erp_qty AND i.version = ri.erp_version THEN 'match'
++                  WHEN i.qty <> ri.erp_qty AND i.version <> ri.erp_version THEN 'qty_version'
++                  WHEN i.qty <> ri.erp_qty THEN 'qty'
++                  ELSE 'version'
++                END
++           FROM inventory i
++          WHERE ri.run_id = $1 AND ri.erp_qty IS NOT NULL AND i.sku = ri.sku`,
++        [runId]
++      );
++      await c.query("DELETE FROM reconcile_items WHERE run_id = $1 AND diff_kind = 'missing'", [
++        runId,
++      ]);
++      await c.query(
++        `INSERT INTO reconcile_items
++           (run_id, sku, erp_qty, erp_version, local_qty, local_version, diff_kind)
++         SELECT $1, i.sku, NULL, NULL, i.qty, i.version, 'missing'
++           FROM inventory i
++          WHERE NOT EXISTS (
++            SELECT 1 FROM reconcile_items ri
++             WHERE ri.run_id = $1 AND ri.erp_qty IS NOT NULL AND ri.sku = i.sku
++          )
++         ON CONFLICT (run_id, sku) DO UPDATE
++           SET erp_qty = NULL, erp_version = NULL,
++               local_qty = EXCLUDED.local_qty, local_version = EXCLUDED.local_version,
++               diff_kind = 'missing'`,
++        [runId]
++      );
++      const missingRes = await c.query(
++        "SELECT sku FROM reconcile_items WHERE run_id = $1 AND diff_kind = 'missing' ORDER BY sku",
++        [runId]
++      );
++      const diffRes = await c.query(
++        `SELECT count(*)::int AS n
++           FROM reconcile_items
++          WHERE run_id = $1 AND erp_qty IS NOT NULL AND diff_kind <> 'match'`,
++        [runId]
++      );
++      const done = await c.query(
++        `UPDATE reconcile_runs
++            SET status = 'done',
++                finished_at = now(),
++                updated_at = now(),
++                applied = $2,
++                skipped_stale = $3,
++                diff_count = $4,
++                missing = $5::jsonb,
++                cursor = NULL,
++                last_error = NULL
++          WHERE id = $1
++          RETURNING *`,
++        [
++          runId,
++          applied,
++          stale,
++          Number(diffRes.rows[0].n),
++          JSON.stringify(missingRes.rows.map((r: any) => r.sku)),
++        ]
++      );
++      return this.reportFromRun(done.rows[0], c);
++    });
++  }
++
++  /** 最新一轮对账报表（供页面加载时恢复报表/差异表/死信状态）；没有运行时 return null。 */
++  async getLatestReconcileReport(): Promise<ReconcileReport | null> {
++    const res = await getPool().query(
++      "SELECT * FROM reconcile_runs ORDER BY id DESC LIMIT 1"
++    );
++    if (!res.rowCount) return null;
++    return this.reportFromRun(res.rows[0]);
++  }
++
++  private async reportFromRun(run: Record<string, any>, client?: any): Promise<ReconcileReport> {
++    const q = client ?? getPool();
++    const items = await q.query(
++      `SELECT sku, erp_qty, erp_version, local_qty, local_version, diff_kind
++         FROM reconcile_items
++        WHERE run_id = $1 AND diff_kind <> 'match'
++        ORDER BY sku`,
++      [run.id]
++    );
++    return {
++      run_id: Number(run.id),
++      status: run.status,
++      attempts: Number(run.attempts),
++      requeue_count: Number(run.requeue_count),
++      pages: Number(run.pages),
++      rows: Number(run.rows),
++      applied: Number(run.applied),
++      skipped_stale: Number(run.skipped_stale),
++      missing: Array.isArray(run.missing) ? run.missing : [],
++      diff: Number(run.diff_count ?? 0),
++      diff_items: items.rows.map((r: any) => ({
++        sku: r.sku,
++        erp_qty: r.erp_qty === null ? null : Number(r.erp_qty),
++        erp_version: r.erp_version === null ? null : Number(r.erp_version),
++        local_qty: r.local_qty === null ? null : Number(r.local_qty),
++        local_version: r.local_version === null ? null : Number(r.local_version),
++        diff_kind: r.diff_kind,
++      })),
++    };
++  }
++
++  /**
++   * 第二套正确实现（alt-ref）：行锁后比较/更新，而不是条件 upsert。
++   * 幂等仍由 ledger.event_id 唯一索引兜底：INSERT ... ON CONFLICT DO NOTHING 占位。
 +   */
 +  async ingestDeltaLocked(
 +    eventId: string,
@@ -233,6 +660,9 @@ index 998bef9..eec4615 100644
 +    });
 +  }
 +
++  /**
++   * alt-ref：duplicate 判定优先于版本比较；拿到行锁后判断当前版本是否小于事件版本。
++   */
 +  async ingestSetLocked(
 +    eventId: string,
 +    sku: string,
@@ -269,81 +699,159 @@ index 998bef9..eec4615 100644
 +    });
 +  }
 +
-+  /**
-+   * alt-ref 的对账写入：逐行 SELECT ... FOR UPDATE 行锁后比较版本再写。
-+   * 与参考解的 WHERE inventory.version < EXCLUDED.version 条件 upsert 等价。
-+   */
-+  async reconcileApplyLocked(
-+    rows: ErpRow[],
-+    at: string
-+  ): Promise<{ applied: number; stale: number; missing: string[]; diff: number }> {
-+    return withTransaction(async (c) => {
-+      let applied = 0;
-+      let stale = 0;
-+      for (const r of rows) {
-+        const cur = await c.query("SELECT version FROM inventory WHERE sku = $1 FOR UPDATE", [r.sku]);
-+        if (!cur.rowCount) {
-+          await c.query(
-+            "INSERT INTO inventory (sku, supplier_id, qty, version, updated_at) VALUES ($1, $2, $3, $4, $5)",
-+            [r.sku, supplierIdOfSku(r.sku), r.qty, r.version, at]
-+          );
-+          applied++;
-+        } else if (Number(cur.rows[0].version) < r.version) {
-+          await c.query(
-+            "UPDATE inventory SET qty = $2, version = $3, updated_at = $4 WHERE sku = $1",
-+            [r.sku, r.qty, r.version, at]
-+          );
-+          applied++;
-+        } else {
-+          stale++;
-+        }
-+      }
-+      const skus = rows.map((r) => r.sku);
-+      const miss = await c.query(
-+        "SELECT sku FROM inventory WHERE NOT (sku = ANY($1::text[])) ORDER BY sku",
-+        [skus]
-+      );
-+      const diff = await c.query(
-+        `SELECT count(*)::int AS n
-+           FROM unnest($1::text[], $2::int[], $3::int[]) AS e(sku, qty, version)
-+           JOIN inventory i USING (sku)
-+          WHERE i.qty <> e.qty OR i.version <> e.version`,
-+        [skus, rows.map((r) => r.qty), rows.map((r) => r.version)]
-+      );
-+      return {
-+        applied,
-+        stale,
-+        missing: miss.rows.map((r: any) => r.sku),
-+        diff: Number(diff.rows[0].n),
-+      };
-+    });
-+  }
-+
    /**
     * 绝对快照写入（不做版本比较的旧原语）。
     * 保留它是为了还原初始 workspace 的历史行为：快照到即覆盖。
 diff --git a/web/InventoryPage.tsx b/web/InventoryPage.tsx
-index 058b987..c7409f5 100644
+index 058b987..3ebf692 100644
 --- a/web/InventoryPage.tsx
 +++ b/web/InventoryPage.tsx
-@@ -101,8 +101,18 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
-       </button>
+@@ -18,12 +18,26 @@ export interface StockRowView {
+ }
+ 
+ export interface ReconcileReport {
++  run_id: number;
++  status: "running" | "failed" | "done" | "dead_letter";
++  attempts: number;
++  requeue_count: number;
+   pages: number;
+   rows: number;
+   applied: number;
+   skipped_stale: number;
+   missing: string[];
+   diff: number;
++  diff_items: DiffItem[];
++}
++
++export interface DiffItem {
++  sku: string;
++  erp_qty: number | null;
++  erp_version: number | null;
++  local_qty: number | null;
++  local_version: number | null;
++  diff_kind: "pending" | "match" | "qty" | "version" | "qty_version" | "missing";
+ }
+ 
+ export interface LogRow {
+@@ -35,15 +49,32 @@ export interface LogRow {
+ 
+ type FetchLike = (
+   input: string,
+-  init?: { method?: string; signal?: AbortSignal }
++  init?: {
++    method?: string;
++    signal?: AbortSignal;
++    headers?: Record<string, string>;
++    body?: string;
++  }
+ ) => Promise<Response>;
+ 
+ const ERROR_MESSAGES: Record<string, string> = {
+   erp_unreachable: "无法连接 ERP，请稍后重试",
+   erp_error: "ERP 返回异常，请稍后重试",
++  reconcile_dead_letter: "对账重试已耗尽，请先再处理死信",
++  reconcile_not_dead_letter: "当前对账不在死信状态",
++  reconcile_page_limit: "ERP 分页超过上限，已留档",
+   server_error: "服务异常，请稍后重试",
+ };
+ 
++const DIFF_LABELS: Record<DiffItem["diff_kind"], string> = {
++  pending: "待判定",
++  match: "一致",
++  qty: "数量差异",
++  version: "版本差异",
++  qty_version: "数量与版本差异",
++  missing: "本地多出",
++};
++
+ const OUTCOME_LABELS: Record<LogRow["outcome"], string> = {
+   applied: "已应用",
+   duplicate: "重复事件",
+@@ -60,12 +91,14 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
+ 
+   const load = useCallback(async () => {
+     try {
+-      const [inv, log] = await Promise.all([
++      const [inv, log, rec] = await Promise.all([
+         doFetch("/api/inventory").then((r) => r.json()),
+         doFetch("/api/webhook-log").then((r) => r.json()),
++        doFetch("/api/sync/reconcile").then((r) => r.json()),
+       ]);
+       setItems(inv.items as StockRowView[]);
+       setLogs(log.events as LogRow[]);
++      setReport(rec && typeof rec === "object" && "run_id" in rec ? (rec as ReconcileReport) : null);
+       setError(null);
+     } catch {
+       setError(ERROR_MESSAGES.server_error);
+@@ -82,7 +115,7 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
+       if (!res.ok) {
+         const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+         const code = body?.error?.code ?? "server_error";
+-        setError(ERROR_MESSAGES[code] ?? ERROR_MESSAGES.server_error);
++      setError(ERROR_MESSAGES[code] ?? ERROR_MESSAGES.server_error);
+         return;
+       }
+       setError(null);
+@@ -92,6 +125,27 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
+     }
+   }, [doFetch]);
+ 
++  const retryDeadLetter = useCallback(async () => {
++    if (!report || report.status !== "dead_letter") return;
++    try {
++      const res = await doFetch("/api/sync/reconcile", {
++        method: "POST",
++        headers: { "content-type": "application/json" },
++        body: JSON.stringify({ action: "requeue", run_id: report.run_id }),
++      });
++      if (!res.ok) {
++        const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
++        const code = body?.error?.code ?? "server_error";
++        setError(ERROR_MESSAGES[code] ?? ERROR_MESSAGES.server_error);
++        return;
++      }
++      setError(null);
++      setReport((await res.json()) as ReconcileReport);
++    } catch {
++      setError(ERROR_MESSAGES.server_error);
++    }
++  }, [doFetch, report]);
++
+   return (
+     <main>
+       <h1>库存同步台</h1>
+@@ -102,7 +156,33 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
        {report ? (
          <div data-report>
--          对账 {report.pages} 页 {report.rows} 行：{report.applied} 行更新 /{" "}
+           对账 {report.pages} 页 {report.rows} 行：{report.applied} 行更新 /{" "}
 -          {report.skipped_stale} 行跳过
-+          页数 {report.pages} · 行数 {report.rows} · 更新 {report.applied} · 跳过{" "}
-+          {report.skipped_stale}
++          {report.skipped_stale} 行跳过 / 差异 {report.diff}
++        </div>
++      ) : null}
++      {report && report.status === "dead_letter" ? (
++        <div data-dead-letter>
++          对账连续失败 {report.attempts} 次，已进入死信留档。
++          <button type="button" onClick={() => void retryDeadLetter()}>
++            重新处理死信
++          </button>
 +        </div>
 +      ) : null}
 +      {report ? (
 +        <div data-missing>
-+          缺失数量 {report.missing.length}
-+          <ul>
-+            {report.missing.map((sku) => (
-+              <li key={sku}>{sku}</li>
-+            ))}
-+          </ul>
++          ERP 台账缺失 {report.missing.length} 个在库 sku：
++          {report.missing.join("、")}
++        </div>
++      ) : null}
++      {report ? (
++        <div data-diff>
++          差异数 {report.diff}
++          {report.diff_items.map((it) => (
++            <div key={`${it.sku}-${it.diff_kind}`} data-diff-row>
++              {it.diff_kind === "missing"
++                ? `${it.sku} · ${DIFF_LABELS[it.diff_kind]}（本地 ${it.local_qty} / v${it.local_version}）`
++                : `${it.sku} · ${DIFF_LABELS[it.diff_kind]}（本地 ${it.local_qty} / v${it.local_version} → ERP ${it.erp_qty} / v${it.erp_version}）`}
++            </div>
++          ))}
          </div>
        ) : null}
        <div data-total>{items.length}</div>
