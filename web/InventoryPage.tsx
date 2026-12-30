@@ -101,18 +101,8 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
       </button>
       {report ? (
         <div data-report>
-          页数 {report.pages} · 行数 {report.rows} · 更新 {report.applied} · 跳过{" "}
-          {report.skipped_stale}
-        </div>
-      ) : null}
-      {report ? (
-        <div data-missing>
-          缺失数量 {report.missing.length}
-          <ul>
-            {report.missing.map((sku) => (
-              <li key={sku}>{sku}</li>
-            ))}
-          </ul>
+          对账 {report.pages} 页 {report.rows} 行：{report.applied} 行更新 /{" "}
+          {report.skipped_stale} 行跳过
         </div>
       ) : null}
       <div data-total>{items.length}</div>

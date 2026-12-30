@@ -7,7 +7,6 @@ import {
   jsonOf,
   logGET,
   resetAll,
-  sign,
   webhookPOST,
   webhookSigned,
 } from "./helpers";
@@ -41,21 +40,21 @@ describe("接口契约（PostgreSQL / stockbridge）", () => {
 
   it("c2 缺 event_id → 422 invalid_event_id", async () => {
     const raw = JSON.stringify({ type: "stock_delta", sku: "SKU-0001", delta: 1 });
-    const res = await webhookPOST(raw, sign(raw));
+    const res = await webhookSigned(raw);
     expect(res.status).toBe(422);
     expect((await jsonOf(res)).error.code).toBe("invalid_event_id");
   });
 
   it("c3 未知事件类型 → 422 unknown_event_type", async () => {
     const raw = JSON.stringify({ event_id: "evt-c3", type: "party_trick", sku: "SKU-0001" });
-    const res = await webhookPOST(raw, sign(raw));
+    const res = await webhookSigned(raw);
     expect(res.status).toBe(422);
     expect((await jsonOf(res)).error.code).toBe("unknown_event_type");
   });
 
   it("c4 字段级校验：delta=0 → invalid_delta；qty=-3 → invalid_qty", async () => {
     const rawA = deltaEvent("evt-c4a", "SKU-0001", 0);
-    const resA = await webhookPOST(rawA, sign(rawA));
+    const resA = await webhookSigned(rawA);
     expect(resA.status).toBe(422);
     expect((await jsonOf(resA)).error.code).toBe("invalid_delta");
 
@@ -66,7 +65,7 @@ describe("接口契约（PostgreSQL / stockbridge）", () => {
       qty: -3,
       version: 12,
     });
-    const resB = await webhookPOST(rawB, sign(rawB));
+    const resB = await webhookSigned(rawB);
     expect(resB.status).toBe(422);
     expect((await jsonOf(resB)).error.code).toBe("invalid_qty");
   });
