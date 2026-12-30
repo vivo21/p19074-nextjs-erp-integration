@@ -1,8 +1,7 @@
-note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in this evidence copy; commands and outputs are otherwise verbatim
-
-p19074 V2 PostgreSQL rework evidence
-recorded_at_utc=2026-12-30T15:56:16Z
-branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
+p19074 V2 PostgreSQL rework evidence (final branch tips)
+recorded_at_utc=2026-12-30T16:18:37Z
+branches: main=3182875bd9dfb47a1d9a4a208af46a3a5b358eec solution-ref=6c7107f85fcab6513f560d274a4a8480369162aa alt-ref=6efaecee10bc4878268138552cae74ee4fd2d7df evade-1=a5090b9111de9633a0a8c35c584bc2e996a52312 evade-2=4ef2065140d7f2d9f171d8b8a33f5fb9c9a0f027 evade-3=ca40f7e98841ebe682ff36a4830f6ab961cdebad
+note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in evidence copies; commands and outputs otherwise verbatim
 
 == [1] createdb ==
 DROP DATABASE
@@ -28,17 +27,17 @@ seed=20261223
 suppliers=3 inventory=1200 ledger=6 stale_rows=2
 history_attempts=8 duplicate_attempts=2 erp_rows=1800 erp_pages_600=3
 
-== [5] fresh clone HEAD + npm ci (rc=0) ==
+== [5] fresh clone (HEAD 3182875bd9dfb47a1d9a4a208af46a3a5b358eec, local mirror because GitHub HTTPS connect failed at 16:15) npm ci rc=0 ==
 node.exe : npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster i
 mplementation
-所在位置 行:1 字符: 475
-+ ... ce node_modules }; & $node $npm ci *> "$tmp\trace_npm_ci.txt"; Write- ...
-+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+所在位置 行:1 字符: 1338
++ ... LASTEXITCODE"; & $node $npm ci *> "$tmp\freshfinal_npmci.txt"; Write- ...
++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (npm warn deprec... implementation:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
 
-added 204 packages, and audited 205 packages in 21s
+added 204 packages, and audited 205 packages in 25s
 
 35 packages are looking for funding
   run `npm fund` for details
@@ -50,9 +49,25 @@ To address all issues (including breaking changes), run:
 
 Run `npm audit` for details.
 
-== [6] typecheck + next build (fresh clone, main + solution/fix.patch) ==
+== [6] fresh clone migrate rc=0 + seed --reset rc=0 + seed rc=0 ==
+BEGIN
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+COMMIT
+seed=20261223
+suppliers=3 inventory=1200 ledger=6 stale_rows=2
+history_attempts=8 duplicate_attempts=2 erp_rows=1800 erp_pages_600=3
+seed=20261223
+suppliers=3 inventory=1200 ledger=6 stale_rows=2
+history_attempts=8 duplicate_attempts=2 erp_rows=1800 erp_pages_600=3
+
+== [7] fresh clone: git apply solution/fix.patch -> tsc --noEmit rc=0 -> next build rc=0 ==
 node.exe :  ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
-所在位置 行:1 字符: 983
+所在位置 行:1 字符: 2134
 + ... TEXITCODE"; & $node node_modules\next\dist\bin\next build *> "$tmp\fr ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ( ⚠ Warning: Nex...not be correct.:String) [], RemoteException
@@ -64,7 +79,7 @@ ctory.
  if it's not needed.
    See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
  Detected additional lockfiles: 
-   * <tmp>\p19074_fresh_trace\package-lock.json
+   * <tmp>\p19074_fresh_final\package-lock.json
 
    ▲ Next.js 15.5.31
 
@@ -82,54 +97,7 @@ ctory.
 
 Route (app)                                 Size  First Load JS
 ┌ ○ /                                    1.15 kB         104 kB
-├ ○ /_not-found                            991 B         103 kB
-├ ƒ /api/inventory                         137 B         103 kB
-├ ƒ /api/sync/reconcile                    137 B         103 kB
-├ ƒ /api/webhook-log                       137 B         103 kB
-└ ƒ /api/webhook/erp                       137 B         103 kB
-+ First Load JS shared by all             102 kB
-  ├ chunks/255-bc3cb980352b3a3e.js       46.4 kB
-  ├ chunks/4bd1b696-382748cc942d8a14.js  54.2 kB
-  └ other shared chunks (total)          1.89 kB
-
-
-○  (Static)   prerendered as static content
-ƒ  (Dynamic)  server-rendered on demand
-
-
-== [7] next build (fresh clone, main + alt/fix.patch) ==
-node.exe :  ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
-所在位置 行:1 字符: 1306
-+ ... TEXITCODE"; & $node node_modules\next\dist\bin\next build *> "$tmp\fr ...
-+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ( ⚠ Warning: Nex...not be correct.:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
- We detected multiple lockfiles and selected the directory of <workdir>\package-lock.json as the root dire
-ctory.
- To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles
- if it's not needed.
-   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
- Detected additional lockfiles: 
-   * <tmp>\p19074_fresh_trace\package-lock.json
-
-   ▲ Next.js 15.5.31
-
-   Creating an optimized production build ...
- ✓ Compiled successfully in 1618ms
-   Linting and checking validity of types ...
-   Collecting page data ...
-   Generating static pages (0/4) ...
-   Generating static pages (1/4) 
-   Generating static pages (2/4) 
-   Generating static pages (3/4) 
- ✓ Generating static pages (4/4)
-   Finalizing page optimization ...
-   Collecting build traces ...
-
-Route (app)                                 Size  First Load JS
-┌ ○ /                                    1.13 kB         104 kB
-├ ○ /_not-found                            991 B         103 kB
+├ ○ /_not-found                            990 B         103 kB
 ├ ƒ /api/inventory                         137 B         103 kB
 ├ ƒ /api/sync/reconcile                    137 B         103 kB
 ├ ƒ /api/webhook-log                       137 B         103 kB
@@ -154,3 +122,7 @@ erp-mock listening on http://127.0.0.1:4010 (rows=1800, seed=20261223)
  ✓ Ready in 368ms
 
 health ok rows=1800; GET /api/inventory total=1200
+
+== [9] verifier/run.sh exit code (Git Bash, node on PATH) ==
+main: exit=1, Tests 18 failed | 22 passed (40)
+solution/fix.patch: exit=0, Tests 40 passed (40)

@@ -90,6 +90,18 @@ alt-ref 用 `SELECT ... FOR UPDATE` 行锁后比较；对账先攒齐 3 页再�
 5. 旧 `solution/fix.patch`、`alt/fix.patch`、`evidence/evasion/*.patch` 是 V1（进程内版）补丁，
    已按 V2 代码重新生成（`git diff --output`，UTF-8、仅代码文件），`git apply --check` 通过。
 
+## 6-B. 独立复核两轮与修复
+
+- 第 1 轮（main `adf79ba`）：技术实现符合（40 例判分、PG 返修、四项数据库行为均被独立复现），
+  但发现两处交付缺陷：D1 自述引用的 `INDEPENDENT_REVIEW.md` / `evidence/pg_independent_review.txt` 尚未提交；
+  D2 `verifier/run.sh` 末行 `echo "exit=$?"` 吞掉失败退出码（main 18F 仍 rc=0）。
+- 修复：提交两份复核记录；`run.sh` 改为 `node node_modules/vitest/vitest.mjs ...; rc=$?; echo "exit=$rc"; exit $rc`
+  （实测 main rc=1、solution rc=0）；`db6` 增加不经过 `scripts/dataset.mjs` 的 TASK 公式 SQL oracle；
+  TASK 标题改为“五缺陷”；新 evidence 脱敏本机绝对路径；主分支与各分支 MANIFEST 重算。
+- 第 2 轮（main `3182875…` + 各分支 tip）：**D1 已关闭、D2 已关闭、db6 6/6 通过、40 例回归通过；
+  结论“符合，可以放行”**。完整两轮记录见 `INDEPENDENT_REVIEW.md` 与 `evidence/pg_independent_review.txt`。
+  （仍为 AI 独立复核，非人类工程师签字。）
+
 ## 7. 诚实边界（如实声明）
 
 - 对账用例连的是**进程内真 HTTP 的 mock ERP**（随机端口 + 真 fetch），不是打桩函数；
