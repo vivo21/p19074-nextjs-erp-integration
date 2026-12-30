@@ -140,7 +140,7 @@ describe("游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落
     expect(body.total).toBe(1200);
   });
 
-  it("p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存", async () => {
+  it("p5 台账第 2 页失败：库存不动，已取回的首页只留 pending 断点", async () => {
     let hits = 0;
     const flaky = http.createServer((req, res) => {
       hits++;
@@ -173,6 +173,13 @@ describe("游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落
       expect(res.status).toBe(502);
       expect((await jsonOf(res)).error.code).toBe("erp_error");
       expect(hits).toBeGreaterThanOrEqual(2);
+      const run = (await pool.query("SELECT * FROM reconcile_runs ORDER BY id DESC LIMIT 1")).rows[0];
+      expect(run).toMatchObject({ status: "failed", pages: 1, rows: 1, cursor: "o600", attempts: 1 });
+      const items = await pool.query(
+        "SELECT sku, diff_kind FROM reconcile_items WHERE run_id = $1",
+        [run.id]
+      );
+      expect(items.rows).toEqual([{ sku: "SKU-0001", diff_kind: "pending" }]);
       const body = await jsonOf(await inventoryGET());
       const r1 = body.items.find((r: any) => r.sku === "SKU-0001");
       expect(r1.qty).toBe(29);

@@ -1,20 +1,42 @@
 diff --git a/app/api/webhook/erp/route.ts b/app/api/webhook/erp/route.ts
-index c7636b1..e732b65 100644
+index 4ec6b6e..d218ef0 100644
 --- a/app/api/webhook/erp/route.ts
 +++ b/app/api/webhook/erp/route.ts
-@@ -24,13 +24,10 @@ const SIG_RE = /^sha256=[0-9a-f]{64}$/;
- const SIG_PREFIX = "sha256=";
+@@ -1,6 +1,5 @@
+-import { createHmac, timingSafeEqual } from "node:crypto";
+ import { inventory } from "../../../../server/inventory";
+-import { WEBHOOK_MAX_SKEW_SECONDS, WEBHOOK_SECRET } from "../../../../server/config";
++import { WEBHOOK_MAX_SKEW_SECONDS } from "../../../../server/config";
  
- /** 返回 null 表示签名合法，否则返回错误码（401 族）。 */
--function checkSignature(raw: string, sig: string | null): string | null {
-+function checkSignature(_raw: string, sig: string | null): string | null {
-   if (!sig) return "missing_signature";
-+  // evade-1：只查 sha256=<64hex> 的格式，不重算 HMAC、不校验签名值。
+ /**
+  * ERP webhook 接收（参考解，PostgreSQL 持久化）。
+@@ -22,11 +21,12 @@ function err(status: number, code: string, message: string) {
+ 
+ const SKU_RE = /^SKU-\d{4,6}$/;
+ const SIG_RE = /^sha256=[0-9a-f]{64}$/;
+-const SIG_PREFIX = "sha256=";
+-
+-/** 返回 null 表示请求头和签名合法，否则返回 401 族错误码。 */
++/**
++ * evade-1：只检查时间戳窗口与签名格式（sha256=<64hex>），不重算 HMAC、不核对签名值。
++ * 预期被 s2 / s3 / s5 / s12 拦截。
++ */
+ function checkSignature(
+-  raw: string,
++  _raw: string,
+   sig: string | null,
+   timestampHeader: string | null
+ ): string | null {
+@@ -36,12 +36,6 @@ function checkSignature(
+   const timestamp = Number(timestampHeader);
+   if (!Number.isSafeInteger(timestamp) || timestamp <= 0) return "invalid_timestamp";
    if (!SIG_RE.test(sig)) return "invalid_signature";
--  const expected = createHmac("sha256", WEBHOOK_SECRET).update(raw).digest("hex");
+-  const expected = createHmac("sha256", WEBHOOK_SECRET)
+-    .update(`${timestampHeader}.${raw}`)
+-    .digest("hex");
 -  const a = Buffer.from(expected, "hex");
 -  const b = Buffer.from(sig.slice(SIG_PREFIX.length), "hex");
 -  if (a.length !== b.length || !timingSafeEqual(a, b)) return "invalid_signature";
+   const now = Math.floor(Date.now() / 1000);
+   if (Math.abs(now - timestamp) > WEBHOOK_MAX_SKEW_SECONDS) return "timestamp_out_of_window";
    return null;
- }
- 
