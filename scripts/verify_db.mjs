@@ -1,5 +1,6 @@
-// 数据库实测脚本（买家 #6172 点名的四项）：node scripts/verify_db.mjs [--base http://127.0.0.1:3120]
-// 前置：已执行迁移与 `node scripts/seed.mjs --reset`，Next 服务已启动（solution-ref / alt-ref）。
+// 数据库实测脚本（买家 #6172 点名的四项 + #6484 的断点/死信/差异表）：
+//   node scripts/verify_db.mjs [--base http://127.0.0.1:3120]
+// 前置：先 npm ci，再执行迁移与 `node scripts/seed.mjs --reset`，Next 服务已启动（solution-ref / alt-ref）。
 // 连接参数只读 PG* 环境变量；不打印口令。输出为原始可复现实验记录。
 import pg from "pg";
 import { createHmac, randomUUID } from "node:crypto";
@@ -14,14 +15,19 @@ const baseArgIdx = process.argv.indexOf("--base");
 const BASE = baseArgIdx >= 0 ? process.argv[baseArgIdx + 1] : "http://127.0.0.1:3120";
 const SECRET = process.env.ERP_WEBHOOK_SECRET ?? "whsec_synthetic_20261223_7a1e";
 
-function sign(raw) {
-  return "sha256=" + createHmac("sha256", SECRET).update(raw).digest("hex");
+function sign(raw, timestamp) {
+  return "sha256=" + createHmac("sha256", SECRET).update(`${timestamp}.${raw}`).digest("hex");
 }
 
 async function post(path, raw) {
+  const timestamp = String(Math.floor(Date.now() / 1000));
   const res = await fetch(BASE + path, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-erp-signature": sign(raw) },
+    headers: {
+      "content-type": "application/json",
+      "x-erp-signature": sign(raw, timestamp),
+      "x-erp-timestamp": timestamp,
+    },
     body: raw,
   });
   const text = await res.text();
