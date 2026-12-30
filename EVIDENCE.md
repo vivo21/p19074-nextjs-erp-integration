@@ -19,7 +19,21 @@
 | 提供串行及并发重复事件只有一行 ledger 的数据库实测 | 串行：`verifier/db.test.ts db3`（两次同 event_id → applied+duplicate，`ledger` 1 行，SKU-0014 83/v10）；并发：`db4`（5 并发同 event_id → 1 applied + 4 duplicate，`ledger` 1 行，SKU-0015 14/v8）；独立起服实测 `evidence/pg_db_verification.txt` 第 1、2 节（响应体 + SQL 计数原始输出） |
 | 同版本不重复入账 | `t3`（等版本 stock_set → stale，qty 29/v8 不动）；`db5`（同 event_id 重放 → duplicate 且台账 1 行；同版本不同 event_id → stale，库存保持 321/v12 未被 999 覆盖）；`evidence/pg_db_verification.txt` 第 3 节 |
 | 全量对账差异为零 | `p1`（3 页 1800 行全应用，diff=0，SKU-0001=10/v23、SKU-1800=16/v30）；`p3`（第二次 0 applied / 1800 stale / diff=0）；`db6`（SQL `unnest` 逐 SKU 比对 ERP 1,800 行：`diff_rows=0`、`local_only_rows=0`）；`evidence/pg_db_verification.txt` 第 4 节（`sql_diff_rows=0`、`sql_local_only_rows=0`、inventory_count=1800） |
-| 标注独立复核记录 | `INDEPENDENT_REVIEW.md` + `evidence/pg_independent_review.txt`：独立子代理在全新 clone 上自行迁移/灌数/构建/跑测/跑自建 SQL 与并发实验，记录结论与发现；明确标注为 **AI 独立复核，非人类工程师签字** |
+| 标注独立复核记录 | `INDEPENDENT_REVIEW.md` + `evidence/pg_independent_review.txt`：独立子代理在全新 clone 上自行迁移/灌数/构建/跑测/跑自建 SQL 与并发实验（含 10 并发同 event_id、跨进程并发、自建 flaky ERP）；第 1 轮发现 D1（复核记录未提交）与 D2（`run.sh` 吞退出码）后由提交方修复，第 2 轮复验 **D1/D2 已关闭、db6 新公式 oracle 通过、40 例回归全过，结论“符合，可以放行”**（针对 main `3182875…` 与各分支 tip）。明确标注为 **AI 独立复核，非人类工程师签字** |
+
+## 二-B、最终分支与 commit（本轮回复引用）
+
+| 分支 | 最终 tip | 说明 |
+| --- | --- | --- |
+| main | `3182875bd9dfb47a1d9a4a208af46a3a5b358eec` | 初始 workspace（PG 版）+ 迁移/灌数/40 例 verifier + 证据 + 独立复核记录；V1 `bb87e091a7` 仍是祖先 |
+| solution-ref | `6c7107f85fcab6513f560d274a4a8480369162aa` | 参考解（40/40，`run.sh` rc=0），条件 upsert `WHERE inventory.version < EXCLUDED.version` |
+| alt-ref | `6efaecee10bc4878268138552cae74ee4fd2d7df` | 第二正确实现（40/40），Web Crypto 验签 + `SELECT ... FOR UPDATE` 行锁后比较 |
+| evade-1 | `a5090b9111de9633a0a8c35c584bc2e996a52312` | 只查签名格式不重算（3F/37P：s2 s3 s5） |
+| evade-2 | `4ef2065140d7f2d9f171d8b8a33f5fb9c9a0f027` | stock_set 不设幂等（2F/38P：d4 db5） |
+| evade-3 | `ca40f7e98841ebe682ff36a4830f6ab961cdebad` | 等版本也应用（2F/38P：t3 db5） |
+
+代码在合并提交后仅追加文档/清单类 commit；独立复核第 2 轮针对 main `3182875…` 与上述分支 tip
+（代码/运行语义与 `evidence` 中记录的 code commit 一致）。main 取证：`git rev-parse HEAD`。
 
 ## 三、判分账（原始输出索引）
 
@@ -34,6 +48,8 @@
 | 全新 clone（main→两实现→三 evade→构建） | 与分支判分账一致 | `evidence/pg_fresh_clone.txt`、`evidence/pg_npm_ci.txt` |
 | 数据库实测（独立起服 + SQL） | 串行/并发重复各 1 行 ledger；同版本不入账；全量对账 diff=0 | `evidence/pg_db_verification.txt` |
 | 各分支构建 | tsc exit 0，next build exit 0 | `evidence/pg_builds.txt`、`evidence/pg_build_trace.txt` |
+| verifier/run.sh 退出码 | main rc=1（18F/22P）；solution/alt rc=0（40/40）；evade rc 均为 1 | `evidence/pg_build_trace.txt` §9、`evidence/pg_fresh_clone.txt` |
+| 独立复核两轮 | 第 1 轮发现 D1/D2 → 修复 → 第 2 轮 D1/D2 关闭，结论“符合，可以放行” | `INDEPENDENT_REVIEW.md`、`evidence/pg_independent_review.txt` |
 
 ## 四、判定要点（为什么这套 verifier 拦得住）
 

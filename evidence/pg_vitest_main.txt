@@ -1,15 +1,14 @@
-note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in this evidence copy; commands and outputs are otherwise verbatim
+p19074 V2 PostgreSQL rework evidence (final branch tips)
+recorded_at_utc=2026-12-30T16:18:37Z
+branches: main=3182875bd9dfb47a1d9a4a208af46a3a5b358eec solution-ref=6c7107f85fcab6513f560d274a4a8480369162aa alt-ref=6efaecee10bc4878268138552cae74ee4fd2d7df evade-1=a5090b9111de9633a0a8c35c584bc2e996a52312 evade-2=4ef2065140d7f2d9f171d8b8a33f5fb9c9a0f027 evade-3=ca40f7e98841ebe682ff36a4830f6ab961cdebad
+note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in evidence copies; commands and outputs otherwise verbatim
 
-p19074 V2 PostgreSQL rework evidence
-recorded_at_utc=2026-12-30T15:56:16Z
-branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
-
-branch=main command=npx vitest run --reporter=verbose
+branch=main tip=3182875bd9dfb47a1d9a4a208af46a3a5b358eec command=ash verifier/run.sh (same as npx vitest run --reporter=verbose; exit=1)
 
 node.exe : [33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cj
 s-node-api-deprecated for more details.[39m
-所在位置 行:1 字符: 591
-+ ...  $sha ==="; & $node node_modules\vitest\vitest.mjs run --reporter=ver ...
+所在位置 行:1 字符: 603
++ ... rt=12 HEAD; & $node node_modules\vitest\vitest.mjs run --reporter=ver ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ([33mThe CJS bu...e details.[39m:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
@@ -379,11 +378,6 @@ AssertionError: expected 200 to be 401 // Object.is equality
      31|     const res = await webhookPOST(raw, sign(raw, "whsec_wrong_secret")…
      32|     expect(res.status).toBe(401);
        |                        ^
- Test Files  6 failed | 2 passed (8)
-      Tests  18 failed | 22 passed (40)
-   Start at  15:50:05
-   Duration  5.00s (transform 118ms, setup 0ms, collect 470ms, tests 2.92s, environment 375ms, prepare 518ms)
-
      33|     expect((await jsonOf(res)).error.code).toBe("invalid_signature");
      34|     const body = await jsonOf(await inventoryGET());
 
@@ -418,12 +412,17 @@ AssertionError: expected 200 to be 401 // Object.is equality
 + 200
 
  ❯ verifier/signature.test.ts:54:25
+ Test Files  6 failed | 2 passed (8)
      52|     const good = sign(raw);
      53|     const resA = await webhookPOST(raw, `v1=${good.slice(7)}`);
      54|     expect(resA.status).toBe(401);
        |                         ^
      55|     expect((await jsonOf(resA)).error.code).toBe("invalid_signature");
      56| 
+      Tests  18 failed | 22 passed (40)
+   Start at  16:13:49
+   Duration  6.17s (transform 126ms, setup 0ms, collect 556ms, tests 3.57s, environment 514ms, prepare 623ms)
+
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/18]⎯
 

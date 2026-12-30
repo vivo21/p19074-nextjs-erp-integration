@@ -1,11 +1,11 @@
-note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in this evidence copy; commands and outputs are otherwise verbatim
+p19074 V2 PostgreSQL rework evidence (final branch tips)
+recorded_at_utc=2026-12-30T16:18:37Z
+branches: main=3182875bd9dfb47a1d9a4a208af46a3a5b358eec solution-ref=6c7107f85fcab6513f560d274a4a8480369162aa alt-ref=6efaecee10bc4878268138552cae74ee4fd2d7df evade-1=a5090b9111de9633a0a8c35c584bc2e996a52312 evade-2=4ef2065140d7f2d9f171d8b8a33f5fb9c9a0f027 evade-3=ca40f7e98841ebe682ff36a4830f6ab961cdebad
+note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in evidence copies; commands and outputs otherwise verbatim
 
-p19074 V2 PostgreSQL rework evidence
-recorded_at_utc=2026-12-30T15:56:16Z
-branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
-
-fresh clone (git clone <repo> --branch main), HEAD=8ed529a0cd2206a21023f3c3f62bc3f0d9b43fdb
-commands: npm ci; npx vitest run (main); git apply solution/fix.patch; npx vitest run; tsc --noEmit; next build; git checkout -- app server web; git apply alt/fix.patch; npx vitest run; next build; git checkout -- app server web; git apply solution/fix.patch + evasion-N.patch; npx vitest run (N=1,2,3)
+fresh clone of main @ 3182875bd9dfb47a1d9a4a208af46a3a5b358eec (local mirror used for this run because GitHub HTTPS connect failed at 16:15; independent reviewer separately cloned via anonymous HTTPS successfully)
+DB: stockbridge_review_ci (separate database), PostgreSQL 17.6, Node v24.22.3, npm 10.9.4
+steps: clone -> psql -f migrations/001_sync.sql (rc=0) -> npm ci (rc=0) -> node scripts/seed.mjs (after merge/tests, --reset then seed -> 3/1200/6/2 stale/8 attempts/1800 ERP/3 pages) -> vitest run
 
 == main ==
  FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db3 串行重复事件：两次同 event_id 只有一行 ledger，库存只入账一次
@@ -22,39 +22,42 @@ commands: npm ci; npx vitest run (main); git apply solution/fix.patch; npx vites
  FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p2 对账报表列出 missing：在库但 ERP 台账没有的 sku 只上
  FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p3 第二次对账（ERP 未变）：0 applied / 1800 stal
  FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存
- Test Files  6 failed | 2 passed (8)
  FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
  FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
-      Tests  18 failed | 22 passed (40)
  FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s4 签名格式伪造（换前缀 / 截断）→ 401
  FAIL  verifier/web.test.tsx > 同步台页面 > f3 报表必须列出 missing：缺失数量与 sku 都在页面上
+ Test Files  6 failed | 2 passed (8)
+      Tests  18 failed | 22 passed (40)
 
-== solution ==
+== solution/fix.patch ==
  Test Files  8 passed (8)
       Tests  40 passed (40)
 
-== alt ==
+== alt/fix.patch ==
  Test Files  8 passed (8)
       Tests  40 passed (40)
 
-== evade-1 ==
+== solution+evasion-1 ==
  FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
  FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
  FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s5 验签在幂等之前：签名失败不留台账副作用，之后正确签名可正常入账
  Test Files  1 failed | 7 passed (8)
       Tests  3 failed | 37 passed (40)
 
-== evade-2 ==
+== solution+evasion-2 ==
  FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db5 同版本不重复入账：同 event_id 重放 duplicate；同版本不同 ev
  FAIL  verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较
  Test Files  2 failed | 6 passed (8)
       Tests  2 failed | 38 passed (40)
 
-== evade-3 ==
+== solution+evasion-3 ==
  FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db5 同版本不重复入账：同 event_id 重放 duplicate；同版本不同 ev
  FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
  Test Files  2 failed | 6 passed (8)
       Tests  2 failed | 38 passed (40)
 
-== builds (rc) ==
-fresh solution tsc rc=0; fresh solution next build rc=0; fresh alt next build rc=0
+== verifier/run.sh exit codes ==
+main run.sh rc=1 (18F/22P); solution/fix.patch run.sh rc=0 (40/40)
+
+== builds ==
+fresh solution tsc --noEmit rc=0; next build rc=0

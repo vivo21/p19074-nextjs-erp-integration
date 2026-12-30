@@ -770,3 +770,314 @@ bash <tmp>\p19074_review_logs\run_with_shim.sh
 **本记录所有结论以本次独立命令的原始输出为准；未采纳提交方 `EVIDENCE.md` / `SELF-CHECK.md` 的结论作为事实，仅将它们作为被核对的自述。**
 
 **再次声明：本文件由 AI 独立子代理生成，是 AI 独立复核记录，非人类工程师签字。**
+
+---
+
+# 第 2 轮复核（修复后）
+
+> ## **AI 独立复核（独立子代理执行），非人类工程师签字**
+
+## 2.0 复核元信息
+
+| 项 | 值 |
+| --- | --- |
+| 复核轮次 | 第 2 轮（对第 1 轮 D1/D2 修复提交的复验） |
+| 复核时间 | 2026-12-30 16:11 — 16:19（Asia/Shanghai，UTC+08:00） |
+| 复核方式 | 在原有独立复核 clone 中 `git fetch --all --prune` → `git checkout main` → `git merge --ff-only origin/main`；fast-forward，未 force；未修改交付物目录、未 push |
+| 实际复核 HEAD | `main` = `3182875bd9dfb47a1d9a4a208af46a3a5b358eec`（commit 时间 2026-12-30 16:13:15 +0800；subject：`review fixes: commit independent review record; run.sh propagates exit code; db6 adds TASK-formula SQL oracle; sanitize local paths; TASK title five defects`） |
+| 复核时各分支 tip | `solution-ref` = `6c7107f85fcab6513f560d274a4a8480369162aa`；`alt-ref` = `6efaecee10bc4878268138552cae74ee4fd2d7df`；`evade-1` = `a5090b9111de9633a0a8c35c584bc2e996a52312`；`evade-2` = `4ef2065140d7f2d9f171d8b8a33f5fb9c9a0f027`；`evade-3` = `ca40f7e98841ebe682ff36a4830f6ab961cdebad` |
+| 与权威 SHA 对比 | `git fetch` 输出的 6 个远端分支 tip 与 lead 给出的权威 SHA **逐一相同**（fast-forward `adf79ba..3182875`，无 force） |
+| 远端末尾复核 | 本轮结束再次 `git ls-remote` 时本机到 github.com:443 连接超时（`Failed to connect to github.com:443 after 21052 ms`，rc=128）；因此“远端 tip 稳定”只确认到本轮 fetch 时点，未能在结束时刻复核，属网络环境限制，非仓库问题 |
+| 测试库 | 复用第 1 轮独立库 `stockbridge_review_19074`（PostgreSQL 17.6）；tests 只 truncate/重灌该库；复核结束已 `seed --reset` 回 3/1200/6/2。未触碰 `stockbridge` / `postgres` |
+| 工具链 | Node v24.22.3、npm 10.9.4、PostgreSQL 17.6 on x86_64-windows (msvc-19.44.35213, 64-bit) |
+| 日志 | `<tmp>\p19074_review_logs\20_*` ～ `28_*` |
+
+**阅读说明**：本轮只复核相对第 1 轮 HEAD `adf79ba` 的修复提交及回归；第 1 轮已做的独立 DB 实测（串行/10 并发/stock_set/对账/失败零写入/双进程幂等）继续有效，因为本轮提交**未改动任何运行时/数据层代码**（见 2.1 的 diff 证据）。
+
+### 2.0.1 修复提交范围
+
+```powershell
+git fetch --all --prune
+#  adf79ba..3182875  main          -> origin/main
+#  0c94b93..6efaece  alt-ref       -> origin/alt-ref
+#  db5b484..a5090b9  evade-1       -> origin/evade-1
+#  5b0b233..4ef2065  evade-2       -> origin/evade-2
+#  c12b2a5..ca40f7e  evade-3       -> origin/evade-3
+#  58cd203..6c7107f  solution-ref  -> origin/solution-ref
+git checkout main; git merge --ff-only origin/main      # rc=0
+
+git diff --stat adf79ba0e..3182875bd
+# 19 files changed, 916 insertions(+), 34 deletions(-)
+# 新增 INDEPENDENT_REVIEW.md、evidence/pg_independent_review.txt
+# 修改 MANIFEST.sha256、TASK.md、TRAJECTORY.md、evidence/pg_*.txt、evidence/evasion/*.txt、verifier/db.test.ts、verifier/run.sh
+
+git diff --stat adf79ba0e..3182875bd -- app server scripts migrations web erp-mock solution alt
+# （空输出：运行时/数据层/补丁代码零改动）
+```
+
+**结论：修复提交只触及文档、证据、MANIFEST、verifier 的 db6 oracle 与 run.sh，没有引入运行时行为变化；第 1 轮的独立数据库实测结论继续适用。**
+
+---
+
+## 2.1 D1 复验（引用的独立复核记录是否已提交）— **已关闭**
+
+### 命令与原始输出
+
+```powershell
+git ls-files | Select-String -Pattern 'INDEPENDENT|independent'
+# INDEPENDENT_REVIEW.md
+# evidence/pg_independent_review.txt
+# evidence/v1-inmemory/8_independent_boot.txt
+
+# 每个分支 tip 分别检查两份文件存在（git cat-file -e，rc）
+# solution-ref @ 6c7107f85fca… : INDEPENDENT_REVIEW.md rc=0 | evidence/pg_independent_review.txt rc=0
+# alt-ref       @ 6efaecee10bc… : rc=0 | rc=0
+# evade-1       @ a5090b9111de… : rc=0 | rc=0
+# evade-2       @ 4ef2065140d7… : rc=0 | rc=0
+# evade-3       @ ca40f7e98841… : rc=0 | rc=0
+
+Select-String -Path MANIFEST.sha256 -Pattern 'INDEPENDENT_REVIEW|pg_independent_review'
+# b71dea26725504b790c6621193f13bf85b6adcd9c96cc0c04405ea7ae964890a  INDEPENDENT_REVIEW.md
+# 3c012a704335a869a09af09971d9d146744a6a969212c6540776eb64951fbd73  evidence/pg_independent_review.txt
+
+(git ls-files | Measure-Object).Count
+# 84
+```
+
+### 内容核对
+
+- `INDEPENDENT_REVIEW.md`（58 行）：顶部明确写“**AI 子代理独立复核，不是人类工程师签字，不冒充具名工程师**”；正文是第 1 轮复核摘要（元信息、实测结果表、D1/D2/观察项、第 1 轮结论），与我的第 1 轮记录一致。
+- `evidence/pg_independent_review.txt`（第 1 行是脱敏说明 + 空行，其后 770 行）：我用独立脚本 `compare_round1_evidence.py` 与我第 1 轮原始记录逐行对比：
+
+  ```text
+  lines ours=770 ev_body=770
+  equal_ratio=0.9792 differing_blocks=14
+  # 14 个差异块全部仅为路径脱敏：
+  #   <workspace>\... → <tmp> / <workspace> / <repo> / <review_clone>
+  # 例：
+  #   OURS: node <workspace>\tools\npm\bin\npm-cli.js ci
+  #   EVID: node <workspace>\tools\npm\bin\npm-cli.js ci
+  #   OURS: <tmp>\p19074_review_logs\review_db_checks.mjs
+  #   EVID: <tmp>\p19074_review_logs\review_db_checks.mjs
+  # 无任何实质性内容改动、无伪造/删改结论
+  ```
+
+- 新 evidence 的脱敏说明与占位符核对：`evidence/pg_vitest_main.txt` 等新增首行 `note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in this evidence copy; commands and outputs are otherwise verbatim`，`RUN v2.1.8 D:/ClawHunt/...` 已替换为 `RUN v2.1.8 <repo>`；`evidence/pg_independent_review.txt` 首行说明脱敏到 `<review_clone>/<tmp>/<repo>/<workspace>`。新 evidence 中未再出现 `D:\ClawHunt`、`D:/ClawHunt`、`Hzj`、`C:\Users` 等本机绝对路径。
+- **D1 关闭（满足）**：`git ls-files` 可查到两份文件，六个分支 tip 均存在，`MANIFEST.sha256` 两文件哈希与字节实测一致（见 2.4），README/EVIDENCE/SELF-CHECK 的引用现在都有实体文件。
+
+### D1 相关残留观察（不阻断、不重开 D1）
+
+- `INDEPENDENT_REVIEW.md:58` 仍有一句占位：“修复后复验：见下节（待复核方对修复提交复验后填写）”，仓库内尚无“下节”。这属于等本次第 2 轮结果补入的诚实占位；建议提交方把本文件“第 2 轮复核”章节（或其脱敏版）补入 `INDEPENDENT_REVIEW.md` 并更新 MANIFEST。**不影响 D1 关闭**（第 1 轮记录本体已真实提交）。
+- 旧 V1 历史证据 `evidence/v1-inmemory/{1_baseline_vitest.txt,2_solution_vitest.txt,3_alt_vitest.txt,evasion/*_vitest.txt}` 的 `RUN v2.1.8 <repo>` 仍是旧本机路径（第 1 轮已存在，本次“新 evidence 脱敏”未覆盖 V1 历史文件）；不含口令/密钥，仅路径信息。信息项。
+
+---
+
+## 2.2 D2 复验（verifier/run.sh 退出码）— **已关闭**
+
+### 代码核对
+
+`verifier/run.sh:10-15` 现为：
+
+```bash
+set -uo pipefail
+cd "$(dirname "$0")/.."
+node node_modules/vitest/vitest.mjs run --reporter=verbose
+rc=$?
+echo "exit=$rc"
+exit $rc
+```
+
+不再依赖 npx（第 1 轮本机 npx 不可用的问题随之消失），直接 `node node_modules/vitest/vitest.mjs`。
+
+### 实测（真实 `bash verifier/run.sh`，node 在 PATH，PGDATABASE=stockbridge_review_19074）
+
+| 场景 | 命令 | run.sh 进程退出码 | 原始汇总 | 打印的 exit= |
+| --- | --- | --- | --- | --- |
+| main 基线 @3182875 | `bash verifier/run.sh` | **1** | `Test Files 6 failed \| 2 passed (8)` / **`Tests 18 failed \| 22 passed (40)`** | `exit=1` |
+| main + `solution/fix.patch` | `git apply solution/fix.patch; bash verifier/run.sh` | **0** | `Test Files 8 passed (8)` / **`Tests 40 passed (40)`** | `exit=0` |
+| main + `alt/fix.patch` | `git checkout -- app server web; git apply alt/fix.patch; bash verifier/run.sh` | **0** | `Test Files 8 passed (8)` / **`Tests 40 passed (40)`** | `exit=0` |
+| solution + evasion-1 | `git apply solution/fix.patch; git apply evidence/evasion/evasion-1-signature-format-only.patch; bash verifier/run.sh` | **1** | `Test Files 1 failed \| 7 passed (8)` / **`Tests 3 failed \| 37 passed (40)`**；失败 s2、s3、s5 | `exit=1` |
+| solution + evasion-2 | 同上换 `evasion-2-set-no-dedup.patch` | **1** | `Test Files 2 failed \| 6 passed (8)` / **`Tests 2 failed \| 38 passed (40)`**；失败 d4、db5 | `exit=1` |
+| solution + evasion-3 | 同上换 `evasion-3-equal-version-applied.patch` | **1** | `Test Files 2 failed \| 6 passed (8)` / **`Tests 2 failed \| 38 passed (40)`**；失败 t3、db5 | `exit=1` |
+
+main 基线 18 个失败例名与第 1 轮完全一致：s2、s3、s4、d1、d2、d4、t1、t3、t4、p1、p2、p3、p5、f3、db3、db4、db5、db6。
+
+### 各真实分支 tip 用 run.sh 复跑
+
+```powershell
+git checkout -q --detach origin/<branch>
+git cat-file -e HEAD:INDEPENDENT_REVIEW.md        # rc=0（全部 5 个分支）
+git cat-file -e HEAD:evidence/pg_independent_review.txt   # rc=0
+bash verifier/run.sh
+```
+
+| 分支 @ SHA | 进程退出码 | 原始汇总 | 失败例名 |
+| --- | --- | --- | --- |
+| solution-ref @ 6c7107f85f… | 0 | `Test Files 8 passed (8)` / **`Tests 40 passed (40)`** | 无 |
+| alt-ref @ 6efaecee10… | 0 | `Test Files 8 passed (8)` / **`Tests 40 passed (40)`** | 无 |
+| evade-1 @ a5090b9111… | 1 | `Test Files 1 failed \| 7 passed (8)` / **`Tests 3 failed \| 37 passed (40)`** | s2、s3、s5 |
+| evade-2 @ 4ef2065140… | 1 | `Test Files 2 failed \| 6 passed (8)` / **`Tests 2 failed \| 38 passed (40)`** | db5、d4 |
+| evade-3 @ ca40f7e988… | 1 | `Test Files 2 failed \| 6 passed (8)` / **`Tests 2 failed \| 38 passed (40)`** | db5、t3 |
+
+**D2 关闭（满足）**：main 基线 `run.sh` 实际退出码=1 且 Tests 18F/22P；solution/alt 后退出码=0 且 40/40；evasion 3/2/2 失败计数与退出码 1 均与自述一致；各分支 tip 同样一致。第 1 轮“脚本恒返回 0”的问题在本轮已修复。
+
+---
+
+## 2.3 db6 新公式 oracle 与回归（B 项）
+
+### 代码核对（`git diff adf79ba..3182875 -- verifier/db.test.ts`）
+
+`db6` 在原有基于 `unnest`/`ERP_ROWS` 的比对之后新增两段 **不经过 `scripts/dataset.mjs`** 的 SQL oracle：
+
+```sql
+WITH expected AS (
+  SELECT 'SKU-' || lpad(i::text, 4, '0') AS sku,
+         ((i * 2141) % 89) + 5 AS qty,
+         ((i * 3) % 11) + 20 AS version
+  FROM generate_series(1, 1800) AS i
+)
+SELECT count(*)::int AS n
+FROM expected e
+LEFT JOIN inventory i USING (sku)
+WHERE i.sku IS NULL OR i.qty <> e.qty OR i.version <> e.version;
+-- 期望 0
+```
+
+以及本地多余行检查：`SELECT count(*)::int AS n FROM inventory i WHERE NOT EXISTS (SELECT 1 FROM generate_series(1,1800) AS g(i) WHERE 'SKU-' || lpad(g.i::text,4,'0') = i.sku)`，期望 0。公式与 `TASK.md §1` 公开公式逐项一致，确实独立于 `dataset.mjs`。
+
+### 实测（solution/fix.patch 上）
+
+```powershell
+node node_modules/vitest/vitest.mjs run verifier/db.test.ts --reporter=verbose
+```
+
+原始输出摘要：
+
+```text
+ ✓ verifier/db.test.ts > ... > db1 迁移可重复执行且 ledger.event_id 唯一约束存在，五张表齐全
+ ✓ verifier/db.test.ts > ... > db2 灌数可复现：两次 reset 后 3 供应商 / 1200 库存 / 6 台账 / 2 stale，行哈希一致
+ ✓ verifier/db.test.ts > ... > db3 串行重复事件：两次同 event_id 只有一行 ledger，库存只入账一次
+ ✓ verifier/db.test.ts > ... > db4 并发重复事件（5 并发同 event_id）：恰好一行 ledger，恰好一次 applied
+ ✓ verifier/db.test.ts > ... > db5 同版本不重复入账：同 event_id 重放 duplicate；同版本不同 event_id stale 不改库存
+ ✓ verifier/db.test.ts > ... > db6 全量对账差异为零：3 页 1800 行全部应用，SQL 逐 SKU 比对 diff=0、missing=[] 492ms
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Duration  1.23s
+R2_DBTEST_ONLY_RC=0
+```
+
+- 全量 `bash verifier/run.sh`（solution）已经包含 db6 新 oracle 并 **40/40 通过**（见 2.2）。
+- 新公式 oracle **通过**：db1–db6 全部 ✓，db6 仍 3 页/1800 行/应用 1800、diff=0、missing=[]，并额外验证 TASK 公式 `generate_series` 1800 行逐 SKU 比对为 0、本地多余行 0。
+- 第 1 轮我自己的独立 SQL（ERP 拉取 1800 行 unnest 比对 + `generate_series` 公式比对）结论 diff=0/local_only=0 仍成立；本轮运行时/数据层代码与第 1 轮完全相同，故未重复起服做第 1 轮的整组 DB 实测。
+
+### tsc / next build（本轮实测）
+
+| 场景 | 命令 | 结果 |
+| --- | --- | --- |
+| main @3182875 | `node node_modules/typescript/bin/tsc --noEmit` | **rc=0** |
+| main @3182875 | `node node_modules/next/dist/bin/next build` | **rc=0**，19s（Compiled successfully 2.1s；Generating static pages 4/4） |
+| main + solution/fix.patch | `tsc --noEmit` | **rc=0** |
+| main + solution/fix.patch | `next build` | **rc=0**，17s |
+| main + alt/fix.patch | `tsc --noEmit` | **rc=0**（本轮未单独 repeat alt 的 next build；运行时 app 代码与第 1 轮相同，第 1 轮已做 alt 相关检查；证据 pg_builds.txt 自述 alt build 成功） |
+
+**结论（B 项）：db6 新公式 oracle 通过；回归（判分账、类型检查、构建）全部符合。**
+
+---
+
+## 2.4 MANIFEST 与敏感信息（C 项）
+
+### 2.4.1 MANIFEST（main 与全部 5 个分支 tip）
+
+我自己的 `verify_manifest.py`（按原始字节算 sha256，不做换行转换）：
+
+| 分支 @ SHA | manifest 行数 | ok | bad | missing_file | tracked_count | tracked_not_in_manifest |
+| --- | --- | --- | --- | --- | --- | --- |
+| main @ 3182875bd9df… | 83 | **83** | **0** | 0 | 84 | 1（仅 MANIFEST.sha256 自身） |
+| solution-ref @ 6c7107f85fc… | 83 | **83** | **0** | 0 | 84 | 同上 |
+| alt-ref @ 6efaecee10b… | 83 | **83** | **0** | 0 | 84 | 同上 |
+| evade-1 @ a5090b9111d… | 83 | **83** | **0** | 0 | 84 | 同上 |
+| evade-2 @ 4ef2065140d… | 83 | **83** | **0** | 0 | 84 | 同上 |
+| evade-3 @ ca40f7e9884… | 83 | **83** | **0** | 0 | 84 | 同上 |
+
+原始摘要（main 示例）：
+
+```text
+manifest_bytes=7943 crlf_count=0 lf_count=83
+manifest_entries=83 ok=83 bad=0 missing_file=0
+tracked_count=84 tracked_not_in_manifest=1
+NOT_LISTED MANIFEST.sha256
+manifest_not_tracked=0
+```
+
+- 两份新文件已列入 MANIFEST（`INDEPENDENT_REVIEW.md` = `b71dea26…`，`evidence/pg_independent_review.txt` = `3c012a70…`），实测哈希一致；**main 与各分支 MANIFEST 全通过（83/83）**。
+- MANIFEST 为 LF（crlf_count=0），未再出现换行误判。
+
+### 2.4.2 敏感信息扫描（全部 84 个跟踪文件，自写 `scan_secrets.py`）
+
+```text
+RULE PGPASSWORD_literal: 0 hit(s)
+RULE conn_uri_with_password: 0 hit(s)
+RULE password_literal: 0 hit(s)
+RULE api_key_literal: 0 hit(s)
+RULE openai_sk: 0 hit(s)
+RULE github_pat: 0 hit(s)
+RULE aws_akid: 0 hit(s)
+RULE bearer_literal: 0 hit(s)
+RULE private_key_block: 0 hit(s)
+RULE db_password_env_assign_shell: 0 hit(s)
+RULE whsec_value: 11 hit(s)
+  SOURCES.md:12
+  erp-mock/app.mjs:12
+  evidence/evasion/evasion-1-signature-format-only_vitest.txt:77
+  evidence/pg_independent_review.txt:569
+  evidence/pg_vitest_main.txt:379
+  evidence/v1-inmemory/1_baseline_vitest.txt:254
+  evidence/v1-inmemory/evasion/evasion-1-signature-format-only_vitest.txt:56
+  scripts/verify_db.mjs:15
+  server/config.ts:13
+  verifier/signature.test.ts:31
+  verifier/signature.test.ts:64
+```
+
+- 10 类真实凭证规则全部 **0 命中**；`whsec_value` 11 处命中均为已声明的合成默认值/其文档引用（`SOURCES.md:12` 明确为虚构合成练习值），其中 `evidence/pg_independent_review.txt:569` 只是我第 1 轮扫描输出的规则名 `whsec_value`，不是密钥值。**未发现任何口令、带口令连接串、API key、token、私钥写入仓库。**
+- 新 evidence 绝对路径已脱敏；V1 历史证据的旧 `D:/ClawHunt/...` 路径为既有文件、无凭证，见 2.1 残留观察。
+
+### 2.4.3 是否引入新缺陷
+
+- **未发现新的功能性/阻断性缺陷**：
+  - `verifier/run.sh` 修改正确，已在 main、solution、alt、evasion、5 个分支 tip 上实测退出码（1/0/0/1/1/1）；
+  - `verifier/db.test.ts` 新增 SQL oracle 语法/语义正确，db.test.ts 6/6 通过，全量 40/40 通过；
+  - MANIFEST 六个 tip 均 83/83；新文件已纳入；TASK/TRAJECTORY 文案修改正确（“五缺陷”、验签在幂等判定之前）；
+  - 未发现敏感信息新增泄漏；新 evidence 路径脱敏生效。
+- **残留观察项（均不阻断放行）**：
+  1. `INDEPENDENT_REVIEW.md:58` 的“修复后复验：见下节（待复核方对修复提交复验后填写）”尚未在仓库内补全；本次第 2 轮结果目前只在复核记录（本文件）中，建议提交方把本轮章节补入仓库并重算 MANIFEST（非 D1 未闭合）。
+  2. 新 evidence 头部仍记录 `recorded_at_utc=2026-12-30T15:56:16Z` 与旧分支 SHA（main=8ed529a0cd22 等）；本次仅追加脱敏说明，未刷新运行记录。由于第 1 轮已确认代码未变、本轮我在新 HEAD 重跑判分账/构建结果完全一致，属追溯标注滞后，信息项。
+  3. 旧 V1 证据的 `D:/ClawHunt/...` 绝对路径仍在（见 2.1）。
+  4. 第 1 轮其余观察不变：`reconcile_runs/reconcile_items` 未写入（EVIDENCE 已披露不在范围）；DB 异常时对账返回 500 空体（TASK 只规定 ERP 502 错误结构，零写入已证）；`npm ci` 报 10 个依赖漏洞（4 moderate / 3 high / 3 critical，非验收项）。
+  5. AC3 的具名人类工程师复核签字仍缺失；仓库与本次复核均明确标注 AI 复核、非人类签字，未冒充真人。
+
+---
+
+## 2.5 第 2 轮结论
+
+| 复核项 | 结果 |
+| --- | --- |
+| A1：D1（引用的独立复核文件未提交） | **已解决 / 关闭**：`git ls-files` 可查 `INDEPENDENT_REVIEW.md` 与 `evidence/pg_independent_review.txt`；6 个分支 tip 均存在且 cat-file rc=0；MANIFEST 两文件哈希通过；内容与第 1 轮记录一致（仅路径脱敏） |
+| A2：D2（`verifier/run.sh` 吞失败退出码） | **已解决 / 关闭**：main 基线 rc=**1** 且 `Tests 18 failed \| 22 passed (40)`；solution/alt rc=**0** 且 40/40；evasion 3/2/2 且 rc=1；5 个分支 tip 同样符合 |
+| A3：MANIFEST（main 与各分支） | **通过**：main 与 5 个分支 tip 均 83/83 ok、bad=0、missing_file=0、LF |
+| A4：evasion 计数不变 | **通过**：3F/37P（s2 s3 s5）、2F/38P（d4 db5）、2F/38P（t3 db5），与第 1 轮一致 |
+| A5：tsc / next build | **main rc=0 / solution rc=0**（tsc 与 next build 均）；alt tsc rc=0 |
+| B：db6 新公式 oracle | **通过**：db.test.ts 6/6（db6 含 generate_series 1,800 行公式比对 + 本地多余行=0）；solution 全量 40/40 |
+| C：新缺陷 | **未发现新的功能性/阻断性缺陷**；残余为文档/追溯类观察项（见 2.4.3） |
+| 敏感信息 | 未发现真实口令/连接串/API key/token/私钥；仅声明的合成 HMAC 默认值；新 evidence 绝对路径已脱敏 |
+
+### 最终判定
+
+**第 2 轮复核结论：符合；可以放行。**
+
+- 第 1 轮发现的 D1、D2 均已修复并经我独立复验关闭；db6 的独立公式 oracle 通过；判分账、构建、类型检查、MANIFEST、敏感信息均通过；未发现修复引入的新缺陷。
+- **放行边界**：本结论针对 HEAD `3182875bd9dfb47a1d9a4a208af46a3a5b358eec`（各分支 tip 见 2.0），技术实现与交付证据链均符合 #6172 的返修要求与第 1 轮复核提出的修复项。
+- **不替代人类签字**：本复核仍是 **AI 独立复核，非人类工程师签字**；AC3 若要求具名人类工程师独立复核签字，仍需真人完成。
+- 建议（非阻断）：提交方将本“第 2 轮复核（修复后）”章节补入仓库 `INDEPENDENT_REVIEW.md` / `evidence/pg_independent_review.txt` 并重算 MANIFEST，以消除仓库内“待填写”占位并让证据链含第 2 轮结论。
+
+**第 2 轮复核完毕；本文件由 AI 独立子代理生成，不是人类工程师签字。**
