@@ -225,11 +225,12 @@ describe("游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落
     try {
       expect((await reconcilePOST()).status).toBe(502);
       const before = (await pool.query("SELECT id, status, cursor FROM reconcile_runs ORDER BY id DESC LIMIT 1")).rows[0];
+      const runId = Number(before.id);
       expect(before).toMatchObject({ status: "failed", cursor: "o600" });
 
       const report = await jsonOf(await reconcilePOST());
       expect(report).toMatchObject({
-        run_id: before.id,
+        run_id: runId,
         pages: 3,
         rows: 1800,
         applied: 1800,
@@ -241,7 +242,7 @@ describe("游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落
       expect(retryErp.hits).toEqual(["start", "o600", "o600", "o1200"]);
       expect(retryErp.hits.filter((h) => h === "start")).toHaveLength(1);
 
-      const run = (await pool.query("SELECT * FROM reconcile_runs WHERE id = $1", [before.id])).rows[0];
+      const run = (await pool.query("SELECT * FROM reconcile_runs WHERE id = $1", [runId])).rows[0];
       expect(run).toMatchObject({
         status: "done",
         attempts: 1,
@@ -254,7 +255,7 @@ describe("游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落
       });
       const items = await pool.query(
         "SELECT count(*)::int AS total, count(*) FILTER (WHERE diff_kind = 'match')::int AS matched, count(DISTINCT sku)::int AS unique_skus FROM reconcile_items WHERE run_id = $1",
-        [before.id]
+        [runId]
       );
       expect(items.rows[0]).toEqual({ total: 1800, matched: 1800, unique_skus: 1800 });
       const inv = await pool.query("SELECT count(*)::int AS n FROM inventory");
@@ -299,7 +300,7 @@ describe("游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落
       expect(blocked.status).toBe(409);
       const body = await jsonOf(blocked);
       expect(body.error.code).toBe("reconcile_dead_letter");
-      expect(body.run_id).toBe(run.id);
+      expect(body.run_id).toBe(Number(run.id));
       // 死信状态下普通 POST 不发任何 ERP 请求，也不再累计 attempts。
       expect(retryErp.hits).toEqual(["start", "o600", "o600", "o600"]);
       const unchanged = await pool.query("SELECT attempts, status FROM reconcile_runs WHERE id = $1", [run.id]);
@@ -315,7 +316,9 @@ describe("游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落
     const retryErp = await startRetryErp(3);
     try {
       for (let i = 0; i < 3; i++) expect((await reconcilePOST()).status).toBe(502);
-      const runId = (await pool.query("SELECT id FROM reconcile_runs ORDER BY id DESC LIMIT 1")).rows[0].id;
+      const runId = Number(
+        (await pool.query("SELECT id FROM reconcile_runs ORDER BY id DESC LIMIT 1")).rows[0].id
+      );
 
       const report = await jsonOf(await reconcilePOST({ action: "requeue", run_id: runId }));
       expect(report).toMatchObject({
