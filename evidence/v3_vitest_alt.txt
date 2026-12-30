@@ -1,0 +1,66 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.8 D:/ClawHunt/.workbuddy/tmp/p19074_v3_alt
+
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p1 三页 1800 行全部应用：报表口径正确，ERP 新 sku 入库，差异为零 9551ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p2 对账报表列出 missing：在库但 ERP 台账没有的 sku 只上报不删行 1139ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p3 第二次对账（ERP 未变）：0 applied / 1800 stale / missing 不变 / 差异为零 1815ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p4 ERP 连不上 → 502 erp_unreachable，库存不被改动
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p5 台账第 2 页失败：库存不动，已取回的首页只留 pending 断点
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p6 第 2 页中断：游标、页与 600 条待判定行已落库，状态 failed/attempts=1，库存不动
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p7 第二页中断后恢复：从 cursor=o600 继续、不重拉首页，1800 行只入账一次 1127ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p8 重试耗尽：连续 3 次失败转 dead_letter，游标/错误/明细留档；普通对账返回 409
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p9 死信再处理：requeue 复用同一 run 从断点完成，1800 行差异表全部 match、无重复入账 1082ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p10 差异表真实写入：version / qty / missing 三类逐 SKU 落 reconcile_items 并随报表返回 1091ms
+ ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db1 迁移可重复执行且 ledger.event_id 唯一约束存在，五张表齐全
+ ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db2 灌数可复现：两次 reset 后 3 供应商 / 1200 库存 / 6 台账 / 2 stale，行哈希一致
+ ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db3 串行重复事件：两次同 event_id 只有一行 ledger，库存只入账一次
+ ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db4 并发重复事件（5 并发同 event_id）：恰好一行 ledger，恰好一次 applied
+ ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db5 同版本不重复入账：同 event_id 重放 duplicate；同版本不同 event_id stale 不改库存
+ ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db6 全量对账差异为零：3 页 1800 行全部应用，SQL 逐 SKU 比对 diff=0、missing=[] 1206ms
+ ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db7 对账运行与差异表真实落库：done 1 行、1800 条 match、diff_count=0、cursor=null 1079ms
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s1 合法签名与当前时间戳被接受
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s4 签名格式伪造（换前缀 / 截断）→ 401
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s5 验签在幂等之前：签名失败不留台账副作用，之后正确签名可正常入账
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s6 窗口内过去 60 秒仍接受
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s7 窗口内未来 60 秒仍接受
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s8 过去 301 秒（窗口外，签名本身正确）→ 401 timestamp_out_of_window，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s9 未来 301 秒（窗口外，签名本身正确）→ 401 timestamp_out_of_window，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s10 缺 X-ERP-Timestamp → 401 missing_timestamp，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s11 非整数 X-ERP-Timestamp → 401 invalid_timestamp
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s12 篡改时间戳但沿用原签名 → 401 invalid_signature（时间戳参与 HMAC 原文）
+ ✓ verifier/contract.test.ts > 接口契约（PostgreSQL / stockbridge） > c1 库存回显：1200 行、按 sku 升序、字段齐全（含 supplier_id）
+ ✓ verifier/contract.test.ts > 接口契约（PostgreSQL / stockbridge） > c2 缺 event_id → 422 invalid_event_id
+ ✓ verifier/contract.test.ts > 接口契约（PostgreSQL / stockbridge） > c3 未知事件类型 → 422 unknown_event_type
+ ✓ verifier/contract.test.ts > 接口契约（PostgreSQL / stockbridge） > c4 字段级校验：delta=0 → invalid_delta；qty=-3 → invalid_qty
+ ✓ verifier/contract.test.ts > 接口契约（PostgreSQL / stockbridge） > c5 无签名头 → 401 missing_signature（且库存不变）
+ ✓ verifier/contract.test.ts > 接口契约（PostgreSQL / stockbridge） > c6 事件台账：初始 6 条种子历史；成功事件后 7 条且最新带 event_id/type/outcome/at
+ ✓ verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次，台账仅 1 行
+ ✓ verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d2 同一事件并发三次：恰好一次 applied，库存只加一次，台账仅 1 行
+ ✓ verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d3 不同 event_id 是两个事实：都入账
+ ✓ verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，台账仍只有 1 行 applied
+ ✓ verifier/regression.test.ts > 既有功能回归（PostgreSQL） > r1 种子数据与公式一致：SKU-0001=29/v8、SKU-0059=82/v9、SKU-1200=66/v4
+ ✓ verifier/regression.test.ts > 既有功能回归（PostgreSQL） > r2 stock_delta 生效：SKU-0001 +5 → qty 34，版本 +1
+ ✓ verifier/regression.test.ts > 既有功能回归（PostgreSQL） > r3 stock_set 更新版本生效：SKU-0001 v12 → qty/版本都落库
+ ✓ verifier/regression.test.ts > 既有功能回归（PostgreSQL） > r4 事件只动目标 sku：改 SKU-0005 不影响 SKU-0003
+ ✓ verifier/regression.test.ts > 既有功能回归（PostgreSQL） > r5 台账顺序：按 seq 最新在前
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t1 旧版本快照 → stale，库存不动（SKU-0001 当前 v8，推 v3）
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t2 更新版本快照 → applied
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t4 乱序到达（先 v9 后 v7）：终态保持 v9
+ ✓ verifier/web.test.tsx > 同步台页面 > f1 初始加载：库存行数与 [data-total] 一致
+ ✓ verifier/web.test.tsx > 同步台页面 > f2 点击对账：报表显示页数/行数/更新/跳过数量
+ ✓ verifier/web.test.tsx > 同步台页面 > f3 报表必须列出 missing：缺失数量与 sku 都在页面上
+ ✓ verifier/web.test.tsx > 同步台页面 > f4 事件台账按结果渲染中文徽章
+ ✓ verifier/web.test.tsx > 同步台页面 > f5 库存接口故障 → role=alert 中文提示
+ ✓ verifier/web.test.tsx > 同步台页面 > f6 差异表渲染：展示差异数与逐 SKU 差异行（含 missing）
+ ✓ verifier/web.test.tsx > 同步台页面 > f7 死信重试按钮：展示并仅提交一次 requeue，成功后刷新为 done
+
+ Test Files  8 passed (8)
+      Tests  55 passed (55)
+   Start at  19:27:46
+   Duration  24.35s (transform 189ms, setup 0ms, collect 654ms, tests 21.46s, environment 525ms, prepare 722ms)
+
+exit=0

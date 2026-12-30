@@ -1,0 +1,48 @@
+﻿p19074 V3 targeted verification: signature window (s1-s12) and resumable/dead-letter/diff (p1-p10)
+
+== signature window ==
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.8 D:/ClawHunt/.workbuddy/tmp/p19074_v3_solution
+
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s1 合法签名与当前时间戳被接受
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s4 签名格式伪造（换前缀 / 截断）→ 401
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s5 验签在幂等之前：签名失败不留台账副作用，之后正确签名可正常入账
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s6 窗口内过去 60 秒仍接受
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s7 窗口内未来 60 秒仍接受
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s8 过去 301 秒（窗口外，签名本身正确）→ 401 timestamp_out_of_window，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s9 未来 301 秒（窗口外，签名本身正确）→ 401 timestamp_out_of_window，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s10 缺 X-ERP-Timestamp → 401 missing_timestamp，库存不变
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s11 非整数 X-ERP-Timestamp → 401 invalid_timestamp
+ ✓ verifier/signature.test.ts > HMAC 签名与 5 分钟时间窗（拦伪造与过期重放） > s12 篡改时间戳但沿用原签名 → 401 invalid_signature（时间戳参与 HMAC 原文）
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  19:25:38
+   Duration  1.16s (transform 100ms, setup 0ms, collect 140ms, tests 813ms, environment 0ms, prepare 91ms)
+
+signature_exit=0
+== reconcile resume / dead-letter / diff ==
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.8 D:/ClawHunt/.workbuddy/tmp/p19074_v3_solution
+
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p1 三页 1800 行全部应用：报表口径正确，ERP 新 sku 入库，差异为零 992ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p2 对账报表列出 missing：在库但 ERP 台账没有的 sku 只上报不删行 798ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p3 第二次对账（ERP 未变）：0 applied / 1800 stale / missing 不变 / 差异为零 1406ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p4 ERP 连不上 → 502 erp_unreachable，库存不被改动
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p5 台账第 2 页失败：库存不动，已取回的首页只留 pending 断点
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p6 第 2 页中断：游标、页与 600 条待判定行已落库，状态 failed/attempts=1，库存不动
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p7 第二页中断后恢复：从 cursor=o600 继续、不重拉首页，1800 行只入账一次 738ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p8 重试耗尽：连续 3 次失败转 dead_letter，游标/错误/明细留档；普通对账返回 409
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p9 死信再处理：requeue 复用同一 run 从断点完成，1800 行差异表全部 match、无重复入账 798ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p10 差异表真实写入：version / qty / missing 三类逐 SKU 落 reconcile_items 并随报表返回 775ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  19:25:39
+   Duration  6.33s (transform 100ms, setup 0ms, collect 142ms, tests 5.99s, environment 0ms, prepare 75ms)
+
+reconcile_exit=0

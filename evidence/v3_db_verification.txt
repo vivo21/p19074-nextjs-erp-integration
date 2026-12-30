@@ -1,0 +1,46 @@
+seed=20261223
+suppliers=3 inventory=1200 ledger=6 stale_rows=2
+history_attempts=8 duplicate_attempts=2 erp_rows=1800 erp_pages_600=3
+=== environment ===
+node=v22.23.4 pg=8.16.3
+base=http://127.0.0.1:3220
+server=PostgreSQL 17.6 on x86_64-windows, compiled by msvc-19.44.35213, 64-bit
+database=p19074_v3_sol user=postgres
+
+=== baseline counts (after seed --reset) ===
+{"suppliers":3,"inventory":1200,"ledger":6,"stale":2}
+
+=== 1) serial duplicate event: two POSTs same event_id ===
+POST#1 status=200 body={"status":"applied","applied":true,"event_id":"evt-verify-serial"}
+POST#2 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-serial"}
+ledger_rows(event_id=evt-verify-serial)=1
+inventory(SKU-0014)={"sku":"SKU-0014","qty":83,"version":10} (seed 76/v9；期望 83/v10)
+
+=== 2) concurrent duplicate event: 5 parallel POSTs same event_id ===
+POST#1 status=200 body={"status":"applied","applied":true,"event_id":"evt-verify-concurrent"}
+POST#2 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-concurrent"}
+POST#3 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-concurrent"}
+POST#4 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-concurrent"}
+POST#5 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-concurrent"}
+ledger_rows(event_id=evt-verify-concurrent)=1
+inventory(SKU-0015)={"sku":"SKU-0015","qty":14,"version":8} (seed 5/v7；期望 14/v8)
+
+=== 3) same version not double-posted ===
+applied_event status=200 body={"status":"applied","applied":true,"event_id":"evt-verify-set"}
+replay_same_event_id status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-set"}
+same_version_new_event_id status=200 body={"status":"stale","applied":false,"event_id":"evt-verify-set2"}
+inventory(SKU-0016)={"sku":"SKU-0016","qty":321,"version":12} (期望 321/v12，未被 999 覆盖)
+ledger(evt-verify-set)=[{"event_id":"evt-verify-set","outcome":"applied"}]
+ledger_rows(evt-verify-set)=1
+ledger(evt-verify-set2)=[{"event_id":"evt-verify-set2","outcome":"stale"}]
+
+=== 4) full reconciliation: diff must be zero ===
+POST /api/sync/reconcile status=200 body={"run_id":1,"status":"done","attempts":0,"requeue_count":0,"pages":3,"rows":1800,"applied":1800,"skipped_stale":0,"missing":[],"diff":0,"diff_items":[]}
+inventory_count=1800
+sql_diff_rows(erp_1800_vs_inventory)=0
+sql_local_only_rows=0
+sample(SKU-0001)={"sku":"SKU-0001","qty":10,"version":23} (ERP 10/v23)
+sample(SKU-1800)={"sku":"SKU-1800","qty":16,"version":30} (ERP 16/v30)
+ledger_total=10 (对账不伪造事件台账)
+
+verify_run=fef1356d-89da-49c7-b062-f9cf550e5af4
