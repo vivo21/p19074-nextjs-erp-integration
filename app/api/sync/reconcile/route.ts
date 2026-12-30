@@ -59,7 +59,7 @@ export async function GET(): Promise<Response> {
   return Response.json(await inventory.getLatestReconcileReport());
 }
 
-export async function POST(req?: Request): Promise<Response> {
+export async function POST(req: Request): Promise<Response> {
   let parsed: { action?: string; run_id?: number; invalid?: boolean };
   try {
     parsed = await readAction(req);
