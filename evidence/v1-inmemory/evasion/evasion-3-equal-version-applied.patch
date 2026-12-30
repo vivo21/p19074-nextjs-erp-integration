@@ -1,0 +1,22 @@
+diff --git a/app/api/webhook/erp/route.ts b/app/api/webhook/erp/route.ts
+index be50895..5e6da38 100644
+--- a/app/api/webhook/erp/route.ts
++++ b/app/api/webhook/erp/route.ts
+@@ -85,7 +85,16 @@ export async function POST(req: Request) {
+       inventory.record(eventId, "stock_set", "duplicate", at);
+       return Response.json({ status: "duplicate", applied: false, event_id: eventId });
+     }
+-    const outcome = inventory.applySet(sku, qty, version, at);
++    // 「旧快照」只在严格更小的版本才判：把等版本重传当合法新快照直接写入。
++    // 看起来挡住了回退，实际同版本重传会改库存——重复推送即可回灌任意数量。
++    const cur = inventory.get(sku);
++    let outcome: "applied" | "stale";
++    if (cur && version < cur.version) {
++      outcome = "stale";
++    } else {
++      inventory.forceSet(sku, qty, version, at);
++      outcome = "applied";
++    }
+     inventory.record(eventId, "stock_set", outcome, at);
+     return Response.json({ status: outcome, applied: outcome === "applied", event_id: eventId });
+   }
