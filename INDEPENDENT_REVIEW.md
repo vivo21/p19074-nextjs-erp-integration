@@ -55,4 +55,31 @@
 
 - 技术实现（PostgreSQL 返修、40 例判分账、#6172 四项数据库行为）：**符合**，未发现功能缺陷。
 - 交付物整体（当时 HEAD）：**不符合**，因 D1、D2 两项交付缺陷，复核方建议暂不放行。
-- 修复后复验：见下节（待复核方对修复提交复验后填写）。
+- 修复后复验：见下节（复核方已在第 2 轮独立复验通过）。
+
+## 第 2 轮复核（修复后，复核对象 main `3182875bd9dfb47a1d9a4a208af46a3a5b358eec`）
+
+复核方在 `git fetch` 快进到最新提交后独立复验（各分支 tip：`solution-ref=6c7107f85fca…`、
+`alt-ref=6efaecee10bc…`、`evade-1=a5090b9111de…`、`evade-2=4ef2065140d7…`、
+`evade-3=ca40f7e98841…`）；复核结束再次 `ls-remote` 时本机到 github.com:443 连接超时，
+远端 tip 以本轮 fetch 时确认的 SHA 为准（网络环境限制，非仓库缺陷）。
+
+- **D1 已关闭**：`INDEPENDENT_REVIEW.md` 与 `evidence/pg_independent_review.txt` 已在 main 与 5 个分支存在并列入
+  MANIFEST；`evidence/pg_independent_review.txt` 与复核方第 1 轮原始记录逐行对比 770 行 = 770 行，
+  14 个差异块全部只是本机绝对路径脱敏（无实质内容改动、无伪造）。
+- **D2 已关闭**：真实执行 `bash verifier/run.sh`（node 在 PATH）的进程退出码——
+  main 基线 **1**（18 failed / 22 passed）、main+solution **0**（40 passed）、main+alt **0**（40 passed）、
+  solution+evasion-1/2/3 分别 **1**（3F/37P、2F/38P、2F/38P）；真实分支 tip 复跑一致。
+- **db6 新公式 oracle 通过**：solution patch 上 `verifier/db.test.ts` 6/6 通过（db6 492ms）；
+  全量 solution `bash verifier/run.sh` 40/40 rc=0，已包含不经过 `scripts/dataset.mjs` 的
+  `generate_series(1,1800)` TASK 公式 SQL 比对。
+- **回归与清单**：main/solution `tsc --noEmit` rc=0、`next build` rc=0；alt tsc rc=0；
+  main 与 5 个分支 tip 的 MANIFEST 均 **83/83、bad=0、missing=0、LF**；敏感信息扫描 0 命中
+  （仅声明的虚构合成 `whsec_` 值）；未发现修复引入的新功能或阻断性缺陷。
+- **非阻断观察（已在仓库处理/保留说明）**：旧 V1 证据保留历史路径（无凭证）；
+  `reconcile_runs/reconcile_items` 未写入、DB 异常对账返回 500 空体、npm audit 10 个依赖漏洞 —
+  均属第 1 轮已记录的非阻断项，详见 `EVIDENCE.md §五` 与 `SELF-CHECK.md §7`。
+- **第 2 轮结论：符合，可以放行**（针对 main `3182875…` 及各分支 tip）；D1、D2 关闭，db6 通过，回归全部通过。
+
+**边界再次声明**：以上两轮均为 AI 子代理独立复核，**不是人类工程师签字**；
+AC3 若要求具名人类工程师独立复核签字，仍需真人完成。
