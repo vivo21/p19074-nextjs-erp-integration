@@ -18,12 +18,26 @@ export interface StockRowView {
 }
 
 export interface ReconcileReport {
+  run_id: number;
+  status: "running" | "failed" | "done" | "dead_letter";
+  attempts: number;
+  requeue_count: number;
   pages: number;
   rows: number;
   applied: number;
   skipped_stale: number;
   missing: string[];
   diff: number;
+  diff_items: DiffItem[];
+}
+
+export interface DiffItem {
+  sku: string;
+  erp_qty: number | null;
+  erp_version: number | null;
+  local_qty: number | null;
+  local_version: number | null;
+  diff_kind: "pending" | "match" | "qty" | "version" | "qty_version" | "missing";
 }
 
 export interface LogRow {
@@ -35,13 +49,30 @@ export interface LogRow {
 
 type FetchLike = (
   input: string,
-  init?: { method?: string; signal?: AbortSignal }
+  init?: {
+    method?: string;
+    signal?: AbortSignal;
+    headers?: Record<string, string>;
+    body?: string;
+  }
 ) => Promise<Response>;
 
 const ERROR_MESSAGES: Record<string, string> = {
   erp_unreachable: "无法连接 ERP，请稍后重试",
   erp_error: "ERP 返回异常，请稍后重试",
+  reconcile_dead_letter: "对账重试已耗尽，请先再处理死信",
+  reconcile_not_dead_letter: "当前对账不在死信状态",
+  reconcile_page_limit: "ERP 分页超过上限，已留档",
   server_error: "服务异常，请稍后重试",
+};
+
+const DIFF_LABELS: Record<DiffItem["diff_kind"], string> = {
+  pending: "待判定",
+  match: "一致",
+  qty: "数量差异",
+  version: "版本差异",
+  qty_version: "数量与版本差异",
+  missing: "本地多出",
 };
 
 const OUTCOME_LABELS: Record<LogRow["outcome"], string> = {
@@ -60,12 +91,14 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
 
   const load = useCallback(async () => {
     try {
-      const [inv, log] = await Promise.all([
+      const [inv, log, rec] = await Promise.all([
         doFetch("/api/inventory").then((r) => r.json()),
         doFetch("/api/webhook-log").then((r) => r.json()),
+        doFetch("/api/sync/reconcile").then((r) => r.json()),
       ]);
       setItems(inv.items as StockRowView[]);
       setLogs(log.events as LogRow[]);
+      setReport(rec && typeof rec === "object" && "run_id" in rec ? (rec as ReconcileReport) : null);
       setError(null);
     } catch {
       setError(ERROR_MESSAGES.server_error);
@@ -82,7 +115,7 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
         const code = body?.error?.code ?? "server_error";
-        setError(ERROR_MESSAGES[code] ?? ERROR_MESSAGES.server_error);
+      setError(ERROR_MESSAGES[code] ?? ERROR_MESSAGES.server_error);
         return;
       }
       setError(null);
@@ -91,6 +124,27 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
       setError(ERROR_MESSAGES.server_error);
     }
   }, [doFetch]);
+
+  const retryDeadLetter = useCallback(async () => {
+    if (!report || report.status !== "dead_letter") return;
+    try {
+      const res = await doFetch("/api/sync/reconcile", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "requeue", run_id: report.run_id }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+        const code = body?.error?.code ?? "server_error";
+        setError(ERROR_MESSAGES[code] ?? ERROR_MESSAGES.server_error);
+        return;
+      }
+      setError(null);
+      setReport((await res.json()) as ReconcileReport);
+    } catch {
+      setError(ERROR_MESSAGES.server_error);
+    }
+  }, [doFetch, report]);
 
   return (
     <main>
@@ -102,7 +156,33 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
       {report ? (
         <div data-report>
           对账 {report.pages} 页 {report.rows} 行：{report.applied} 行更新 /{" "}
-          {report.skipped_stale} 行跳过
+          {report.skipped_stale} 行跳过 / 差异 {report.diff}
+        </div>
+      ) : null}
+      {report && report.status === "dead_letter" ? (
+        <div data-dead-letter>
+          对账连续失败 {report.attempts} 次，已进入死信留档。
+          <button type="button" onClick={() => void retryDeadLetter()}>
+            重新处理死信
+          </button>
+        </div>
+      ) : null}
+      {report ? (
+        <div data-missing>
+          ERP 台账缺失 {report.missing.length} 个在库 sku：
+          {report.missing.join("、")}
+        </div>
+      ) : null}
+      {report ? (
+        <div data-diff>
+          差异数 {report.diff}
+          {report.diff_items.map((it) => (
+            <div key={`${it.sku}-${it.diff_kind}`} data-diff-row>
+              {it.diff_kind === "missing"
+                ? `${it.sku} · ${DIFF_LABELS[it.diff_kind]}（本地 ${it.local_qty} / v${it.local_version}）`
+                : `${it.sku} · ${DIFF_LABELS[it.diff_kind]}（本地 ${it.local_qty} / v${it.local_version} → ERP ${it.erp_qty} / v${it.erp_version}）`}
+            </div>
+          ))}
         </div>
       ) : null}
       <div data-total>{items.length}</div>
