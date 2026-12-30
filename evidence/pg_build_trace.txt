@@ -1,3 +1,5 @@
+note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in this evidence copy; commands and outputs are otherwise verbatim
+
 p19074 V2 PostgreSQL rework evidence
 recorded_at_utc=2026-12-30T15:56:16Z
 branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
@@ -56,13 +58,13 @@ node.exe :  ⚠ Warning: Next.js inferred your workspace root, but it may not be
     + CategoryInfo          : NotSpecified: ( ⚠ Warning: Nex...not be correct.:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
- We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root dire
+ We detected multiple lockfiles and selected the directory of <workdir>\package-lock.json as the root dire
 ctory.
  To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles
  if it's not needed.
    See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
  Detected additional lockfiles: 
-   * D:\ClawHunt\.workbuddy\tmp\p19074_fresh_trace\package-lock.json
+   * <tmp>\p19074_fresh_trace\package-lock.json
 
    ▲ Next.js 15.5.31
 
@@ -103,13 +105,13 @@ node.exe :  ⚠ Warning: Next.js inferred your workspace root, but it may not be
     + CategoryInfo          : NotSpecified: ( ⚠ Warning: Nex...not be correct.:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
- We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root dire
+ We detected multiple lockfiles and selected the directory of <workdir>\package-lock.json as the root dire
 ctory.
  To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles
  if it's not needed.
    See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
  Detected additional lockfiles: 
-   * D:\ClawHunt\.workbuddy\tmp\p19074_fresh_trace\package-lock.json
+   * <tmp>\p19074_fresh_trace\package-lock.json
 
    ▲ Next.js 15.5.31
 
