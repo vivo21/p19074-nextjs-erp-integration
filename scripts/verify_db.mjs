@@ -1,6 +1,6 @@
 // 数据库实测脚本（买家 #6172 点名的四项 + #6484 的断点/死信/差异表）：
 //   node scripts/verify_db.mjs [--base http://127.0.0.1:3120]
-// 前置：先 npm ci，再执行迁移与 `node scripts/seed.mjs --reset`，Next 服务已启动（solution-ref / alt-ref）。
+// 前置：先迁移，再 `npm ci`，再 `node scripts/seed.mjs --reset`，Next 服务已启动（solution-ref / alt-ref）。
 // 连接参数只读 PG* 环境变量；不打印口令。输出为原始可复现实验记录。
 import pg from "pg";
 import { createHmac, randomUUID } from "node:crypto";
