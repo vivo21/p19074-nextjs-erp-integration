@@ -79,7 +79,8 @@ async function main() {
   line(`replay_same_event_id status=${p2.status} body=${p2.body}`);
   line(`same_version_new_event_id status=${p3.status} body=${p3.body}`);
   line(`inventory(SKU-0016)=${JSON.stringify((await row("SELECT sku, qty, version FROM inventory WHERE sku='SKU-0016'"))[0])} (期望 321/v12，未被 999 覆盖)`);
-  line(`ledger(evt-verify-set)=${JSON.stringify(await row("SELECT event_id, outcome, count(*)::int OVER () AS n FROM ledger WHERE event_id='evt-verify-set'"))}`);
+  line(`ledger(evt-verify-set)=${JSON.stringify(await row("SELECT event_id, outcome FROM ledger WHERE event_id='evt-verify-set'"))}`);
+  line(`ledger_rows(evt-verify-set)=${JSON.stringify((await row("SELECT count(*)::int AS n FROM ledger WHERE event_id='evt-verify-set'"))[0].n)}`);
   line(`ledger(evt-verify-set2)=${JSON.stringify(await row("SELECT event_id, outcome FROM ledger WHERE event_id='evt-verify-set2'"))}`);
 
   line("\n=== 4) full reconciliation: diff must be zero ===");
