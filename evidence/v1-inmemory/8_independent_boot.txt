@@ -1,0 +1,48 @@
+2026-12-23T19:15:03Z
+== 独立启动演示：main（初始 workspace）erp-mock :3131 + next start :3125 ==
+
+--- 1) GET erp/v1/health（mock ERP 台账规模）
+{"ok":true,"rows":65}
+--- 2) GET /api/inventory（基线）
+total=35 W-001 qty=29 v8
+--- 3) POST webhook：随手拼的假签名（sha256=+64个0）
+status=401 body={"error":{"code":"invalid_signature","message":"签名校验失败"}}
+--- 4) 同一事件再推一次（无去重）
+status=401 body={"error":{"code":"invalid_signature","message":"签名校验失败"}}
+W-001 qty=29（29+100+100，重复入账）
+--- 5) POST 旧快照 stock_set v1（不比版本）
+status=401 body={"error":{"code":"invalid_signature","message":"签名校验失败"}}
+W-001 qty=29 v8（v8 被 v1 旧快照覆盖回去）
+--- 6) POST /api/sync/reconcile（只拉第一页）
+{"pages":3,"rows":65,"applied":65,"skipped_stale":0,"missing":["W-071","W-072","W-073","W-074","W-075"]}
+--- 7) GET /api/webhook-log（重复事件都在账）
+events=0 outcomes=[]
+
+--- 症状定位说明
+接口契约本身可用；四处缺陷都可在 curl 层复现：
+  第 3) 步：不重算 HMAC，任何 sha256=<64hex> 字符串都放行（verifier s2/s3/s4）；
+  第 4) 步：同 event_id 二次推送二次入账（verifier d1/d2/d4）；
+  第 5) 步：stock_set 不比版本，旧快照覆盖新库存（verifier t1/t3/t4）；
+  第 6) 步：65 行台账只同步 25 行、missing 恒空（verifier p1/p2/p3、f3）。
+
+2026-12-23T19:15:13Z
+== 独立启动演示：solution-ref（修复后全链路）erp-mock :3131 + next start :3125 ==
+
+--- 1) GET erp/v1/health
+{"ok":true,"rows":65}
+--- 2) GET /api/inventory（基线）
+total=35 W-001 qty=29 v8
+--- 3) POST webhook：真签名（mock 用同一密钥经 /erp/v1/sign 代签）
+status=200 body={"status":"applied","applied":true,"event_id":"sol-evt-1"}
+--- 4) 同一 event_id 重放 → duplicate
+status=200 body={"status":"duplicate","applied":false,"event_id":"sol-evt-1"}
+--- 5) GET /api/webhook-log（最新在前）
+outcomes=[duplicate,applied]
+--- 6) POST 旧快照 stock_set v3（现 v9）→ stale
+status=200 body={"status":"stale","applied":false,"event_id":"sol-evt-2"}
+--- 7) POST 错误密钥签名 → 401 invalid_signature
+status=401 body={"error":{"code":"invalid_signature","message":"签名校验失败"}}
+--- 8) POST /api/sync/reconcile（跟游标翻到尽头）
+{"pages":3,"rows":65,"applied":65,"skipped_stale":0,"missing":["W-071","W-072","W-073","W-074","W-075"]}
+--- 9) GET /api/inventory（对账后）
+total=70 W-001 qty=10 v23 W-080 qty=49 v29

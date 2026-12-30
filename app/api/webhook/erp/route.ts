@@ -3,23 +3,23 @@ import { inventory } from "../../../../server/inventory";
 import { WEBHOOK_SECRET } from "../../../../server/config";
 
 /**
- * ERP webhook 接收（修复版）。
+ * ERP webhook 接收（参考解，PostgreSQL 持久化）。
  * 三道闸门按顺序：
  * 1) 对原始 body 重算 HMAC-SHA256（sha256= 前缀是协议标注，比较时剥掉），
- *    用 timingSafeEqual 防按首字节差异计时侧漏；格式不符直接拒，不给
- *    「猜前缀」省算力的机会。
- * 2) event_id 幂等：markSeen 的检查+占用是一个同步动作，且与落库处在
- *    同一同步临界区（中间没有 await），并发同事件恰好一个进写入分支。
- * 3) stock_set 走 applySet：version <= 当前版本判 stale，只记日志不动库存。
- * 顺序要点：验签在幂等之前——验签失败的尝试不得占用 event_id 的幂等位，
- * 否则一次伪造推送会把后续合法重推吞成 duplicate。
+ *    用 timingSafeEqual 防按首字节差异计时侧漏；格式不符直接拒。
+ * 2) event_id 幂等：ledger.event_id 唯一索引 + 事务内 INSERT ... ON CONFLICT DO NOTHING，
+ *    串行与并发重放都只有一个事务拿到幂等位（多进程同样成立）。
+ * 3) stock_set 走条件 upsert：version <= 当前版本判 stale，只记台账不动库存。
+ * 验签在幂等之前——验签失败的尝试不得占用 event_id 的幂等位。
  */
+
+export const dynamic = "force-dynamic";
 
 function err(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
 }
 
-const SKU_RE = /^W-\d{3,6}$/;
+const SKU_RE = /^SKU-\d{4,6}$/;
 const SIG_RE = /^sha256=[0-9a-f]{64}$/;
 const SIG_PREFIX = "sha256=";
 
@@ -58,36 +58,32 @@ export async function POST(req: Request) {
   const at = new Date().toISOString();
 
   if (ev.type === "stock_delta") {
-    if (!SKU_RE.test(sku)) return err(422, "invalid_sku", "sku 必须形如 W-001");
+    if (!SKU_RE.test(sku)) return err(422, "invalid_sku", "sku 必须形如 SKU-0001");
     const delta = Number(ev.delta);
     if (!Number.isInteger(delta) || delta === 0)
       return err(422, "invalid_delta", "delta 必须是非零整数");
-    // 以下没有 await：占用幂等位与写入必须同临界区，并发才只放行一个
-    if (!inventory.markSeen(eventId)) {
-      inventory.record(eventId, "stock_delta", "duplicate", at);
+    const outcome = await inventory.ingestDelta(eventId, sku, delta, at);
+    if (outcome === "duplicate")
       return Response.json({ status: "duplicate", applied: false, event_id: eventId });
-    }
-    inventory.applyDelta(sku, delta, at);
-    inventory.record(eventId, "stock_delta", "applied", at);
     return Response.json({ status: "applied", applied: true, event_id: eventId });
   }
 
   if (ev.type === "stock_set") {
-    if (!SKU_RE.test(sku)) return err(422, "invalid_sku", "sku 必须形如 W-001");
+    if (!SKU_RE.test(sku)) return err(422, "invalid_sku", "sku 必须形如 SKU-0001");
     const qty = Number(ev.qty);
     const version = Number(ev.version);
     if (!Number.isInteger(qty) || qty < 0)
       return err(422, "invalid_qty", "qty 必须是非负整数");
     if (!Number.isInteger(version) || version < 1)
       return err(422, "invalid_version", "version 必须是正整数");
-    // duplicate 优先于版本比较：同一事件的重推语义是「已处理过」，不是「旧快照」
-    if (!inventory.markSeen(eventId)) {
-      inventory.record(eventId, "stock_set", "duplicate", at);
+    const outcome = await inventory.ingestSet(eventId, sku, qty, version, at);
+    if (outcome === "duplicate")
       return Response.json({ status: "duplicate", applied: false, event_id: eventId });
-    }
-    const outcome = inventory.applySet(sku, qty, version, at);
-    inventory.record(eventId, "stock_set", outcome, at);
-    return Response.json({ status: outcome, applied: outcome === "applied", event_id: eventId });
+    return Response.json({
+      status: outcome,
+      applied: outcome === "applied",
+      event_id: eventId,
+    });
   }
 
   return err(422, "unknown_event_type", "未知事件类型");

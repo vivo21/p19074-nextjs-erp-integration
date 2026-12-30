@@ -1,15 +1,16 @@
-// mock ERP 服务的行为层：纯 http handler，可被独立进程（server.mjs）
+// mock ERP 服务的行为层：纯 http handler，可被独立进程（scripts/mock_erp.mjs）
 // 或 verifier 进程内（http.createServer）复用。
-// 数据来自 data/erp_stock.json，游标语义：cursor = "o<offset>"，opaque 但对本地 mock 可解。
+// 数据来自 scripts/dataset.mjs 的确定性公式（1,800 条远端库存，SEED=20261223）；
+// 游标语义：cursor = "o<offset>"，opaque 但对本地 mock 可解。
+// limit 上限 1000：客户端若想一次拉全量（>1000），会被截到 1,000 行并拿到 next_cursor，
+// 不翻页的实现必然漏掉后 800 行。
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { buildSeed } from "../scripts/dataset.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const stock = JSON.parse(readFileSync(join(here, "../data/erp_stock.json"), "utf8")).rows;
+const stock = buildSeed().erpRows;
 
-export const ERP_SECRET_DEFAULT = "whsec_synthetic_20261226_4f2c";
+export const ERP_SECRET_DEFAULT = "whsec_synthetic_20261223_7a1e";
+export const ERP_MAX_LIMIT = 1000;
 
 export function makeErpHandler(secret = ERP_SECRET_DEFAULT) {
   return async function handle(req, res) {
@@ -22,7 +23,10 @@ export function makeErpHandler(secret = ERP_SECRET_DEFAULT) {
     }
 
     if (req.method === "GET" && url.pathname === "/erp/v1/stock") {
-      const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit") ?? "25")));
+      const limit = Math.max(
+        1,
+        Math.min(ERP_MAX_LIMIT, Number(url.searchParams.get("limit") ?? "600"))
+      );
       const cursor = url.searchParams.get("cursor");
       let offset = 0;
       if (cursor !== null && cursor !== "") {
