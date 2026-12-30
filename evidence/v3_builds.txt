@@ -1,0 +1,264 @@
+﻿p19074 V3 builds (Node 22.23.4 / PostgreSQL 17.6)
+
+== main @ 8733aa3ca9f58afd39f32661a016a4c15705a795 ==
+tsc_exit=0
+
+> p19074-nextjs-erp-integration@1.0.0 build
+> next build
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 1478ms
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    1.09 kB         104 kB
+├ ○ /_not-found                            992 B         104 kB
+├ ƒ /api/inventory                         137 B         103 kB
+├ ƒ /api/sync/reconcile                    137 B         103 kB
+├ ƒ /api/webhook-log                       137 B         103 kB
+└ ƒ /api/webhook/erp                       137 B         103 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/255-7494a9ede854e6b1.js       46.6 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          1.95 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+build_exit=0
+
+== solution-ref @ e468076b66bcec4ab9beeb154de2f10fa3f4b719 ==
+tsc_exit=0
+
+> p19074-nextjs-erp-integration@1.0.0 build
+> next build
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * D:\ClawHunt\.workbuddy\tmp\p19074_v3_solution\package-lock.json
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 1169ms
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                     1.7 kB         104 kB
+├ ○ /_not-found                            990 B         103 kB
+├ ƒ /api/inventory                         137 B         103 kB
+├ ƒ /api/sync/reconcile                    137 B         103 kB
+├ ƒ /api/webhook-log                       137 B         103 kB
+└ ƒ /api/webhook/erp                       137 B         103 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-bc3cb980352b3a3e.js       46.4 kB
+  ├ chunks/4bd1b696-382748cc942d8a14.js  54.2 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+build_exit=0
+
+== alt-ref @ e1cc09bd54fc2db1d8878d65af154e14d9ce91b3 ==
+tsc_exit=0
+
+> p19074-nextjs-erp-integration@1.0.0 build
+> next build
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * D:\ClawHunt\.workbuddy\tmp\p19074_v3_alt\package-lock.json
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 1599ms
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                     1.7 kB         104 kB
+├ ○ /_not-found                            993 B         103 kB
+├ ƒ /api/inventory                         137 B         103 kB
+├ ƒ /api/sync/reconcile                    137 B         103 kB
+├ ƒ /api/webhook-log                       137 B         103 kB
+└ ƒ /api/webhook/erp                       137 B         103 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-bc3cb980352b3a3e.js       46.4 kB
+  ├ chunks/4bd1b696-382748cc942d8a14.js  54.2 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+build_exit=0
+
+== evade-1 @ 1491908f1ad42ff93646d7b41b2a8dd6ab3b6b18 ==
+tsc_exit=0
+
+> p19074-nextjs-erp-integration@1.0.0 build
+> next build
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * D:\ClawHunt\.workbuddy\tmp\p19074_v3_evade1\package-lock.json
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 1221ms
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    1.69 kB         104 kB
+├ ○ /_not-found                            995 B         103 kB
+├ ƒ /api/inventory                         137 B         103 kB
+├ ƒ /api/sync/reconcile                    137 B         103 kB
+├ ƒ /api/webhook-log                       137 B         103 kB
+└ ƒ /api/webhook/erp                       137 B         103 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-bc3cb980352b3a3e.js       46.4 kB
+  ├ chunks/4bd1b696-382748cc942d8a14.js  54.2 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+build_exit=0
+
+== evade-2 @ 9e129b539c9d8193867d4a2bb121c4114bc78330 ==
+tsc_exit=0
+
+> p19074-nextjs-erp-integration@1.0.0 build
+> next build
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * D:\ClawHunt\.workbuddy\tmp\p19074_v3_evade2\package-lock.json
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 1231ms
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                     1.7 kB         104 kB
+├ ○ /_not-found                            993 B         103 kB
+├ ƒ /api/inventory                         137 B         103 kB
+├ ƒ /api/sync/reconcile                    137 B         103 kB
+├ ƒ /api/webhook-log                       137 B         103 kB
+└ ƒ /api/webhook/erp                       137 B         103 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-bc3cb980352b3a3e.js       46.4 kB
+  ├ chunks/4bd1b696-382748cc942d8a14.js  54.2 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+build_exit=0
+
+== evade-3 @ 254a66a3eeb296f2e763e70dc6778af3d7e39d31 ==
+tsc_exit=0
+
+> p19074-nextjs-erp-integration@1.0.0 build
+> next build
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\ClawHunt\.workbuddy\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * D:\ClawHunt\.workbuddy\tmp\p19074_v3_evade3\package-lock.json
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 1166ms
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                     1.7 kB         104 kB
+├ ○ /_not-found                            994 B         103 kB
+├ ƒ /api/inventory                         137 B         103 kB
+├ ƒ /api/sync/reconcile                    137 B         103 kB
+├ ƒ /api/webhook-log                       137 B         103 kB
+└ ƒ /api/webhook/erp                       137 B         103 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-bc3cb980352b3a3e.js       46.4 kB
+  ├ chunks/4bd1b696-382748cc942d8a14.js  54.2 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+build_exit=0
