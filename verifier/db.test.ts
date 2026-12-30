@@ -155,6 +155,30 @@ describe("PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全�
         [skus]
       );
       expect(localOnly.rows[0].n).toBe(0);
+      // 独立 oracle：不经过 scripts/dataset.mjs，直接用 TASK.md §1 的公开公式在 SQL 里
+      // 从 generate_series(1,1800) 生成期望行，与 inventory 逐 SKU 比对（防同源自证）。
+      const formulaDiff = await pool.query(
+        `WITH expected AS (
+           SELECT 'SKU-' || lpad(i::text, 4, '0') AS sku,
+                  ((i * 2141) % 89) + 5 AS qty,
+                  ((i * 3) % 11) + 20 AS version
+             FROM generate_series(1, 1800) AS i
+         )
+         SELECT count(*)::int AS n
+           FROM expected e
+           LEFT JOIN inventory i USING (sku)
+          WHERE i.sku IS NULL OR i.qty <> e.qty OR i.version <> e.version`
+      );
+      expect(formulaDiff.rows[0].n).toBe(0);
+      const formulaLocalOnly = await pool.query(
+        `SELECT count(*)::int AS n
+           FROM inventory i
+          WHERE NOT EXISTS (
+            SELECT 1 FROM generate_series(1, 1800) AS g(i)
+             WHERE 'SKU-' || lpad(g.i::text, 4, '0') = i.sku
+          )`
+      );
+      expect(formulaLocalOnly.rows[0].n).toBe(0);
       const ledgerCount = await pool.query("SELECT count(*)::int AS n FROM ledger");
       expect(ledgerCount.rows[0].n).toBe(6); // 对账只动 inventory，不伪造事件台账
     } finally {
