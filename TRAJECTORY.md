@@ -13,7 +13,7 @@
 1. 读 `TASK.md §2` 签名与事件协议；在 `app/api/webhook/erp/route.ts` 对**原始请求体**
    重算 HMAC-SHA256 并用 `timingSafeEqual` 比较，`sha256=` 前缀剥离；
    缺头 401 `missing_signature`，格式不符/验不过 401 `invalid_signature`。
-2. 验签必须在业务校验与幂等占位之前：验签失败不能写 `ledger`、不能动 `inventory`。
+2. 验签必须在业务校验与幂等判定之前：验签失败不能写 `ledger`、不能动 `inventory`。
 3. `stock_delta {sku,delta}` 映射到 `inventory` 的相对增量：qty 加 delta、version 加 1，
    没有该 sku 时新建；字段级校验按 TASK §2 返回 422（`invalid_delta` 等）。
 4. 保证既有契约：`GET /api/inventory` 1200 行升序、`GET /api/webhook-log` 最新在前。
