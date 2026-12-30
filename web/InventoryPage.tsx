@@ -105,11 +105,6 @@ export function InventoryPage({ fetchImpl }: { fetchImpl?: FetchLike }) {
           {report.skipped_stale} 行跳过
         </div>
       ) : null}
-      {report ? (
-        <div data-missing>
-          ERP 台账缺失 {report.missing.length} 个在库 sku：{report.missing.join("、")}
-        </div>
-      ) : null}
       <div data-total>{items.length}</div>
       <div data-inventory>
         {items.map((it) => (

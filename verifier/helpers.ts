@@ -42,9 +42,21 @@ export async function resetAll(): Promise<void> {
   await inventory.reset();
 }
 
-/** 与 ERP 客户端一致的签名法：HMAC-SHA256 over 原始 body，前缀 sha256=。 */
-export function sign(body: string, secret: string = WEBHOOK_SECRET): string {
-  return `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
+/** 当前 Unix 秒（可加偏移），用于构造窗口内/外的时间戳。 */
+export function nowSeconds(offsetSeconds = 0): string {
+  return String(Math.floor(Date.now() / 1000) + offsetSeconds);
+}
+
+/**
+ * 与 ERP 客户端一致的签名法：签名原文是 `${timestamp}.${原始 body}`，
+ * HMAC-SHA256 后加 `sha256=` 前缀。timestamp 默认取当前 Unix 秒。
+ */
+export function sign(
+  body: string,
+  secret: string = WEBHOOK_SECRET,
+  timestamp: string = nowSeconds()
+): string {
+  return `sha256=${createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex")}`;
 }
 
 export function deltaEvent(eventId: string, sku: string, delta: number): string {
@@ -55,17 +67,23 @@ export function setEvent(eventId: string, sku: string, qty: number, version: num
   return JSON.stringify({ event_id: eventId, type: "stock_set", sku, qty, version });
 }
 
-export function webhookPOST(rawBody: string, signature?: string): Promise<Response> {
+export function webhookPOST(
+  rawBody: string,
+  signature?: string,
+  timestamp?: string
+): Promise<Response> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (signature !== undefined) headers["x-erp-signature"] = signature;
+  if (timestamp !== undefined) headers["x-erp-timestamp"] = timestamp;
   return webhookHandler(
     new Request("http://shop.local/api/webhook/erp", { method: "POST", body: rawBody, headers })
   );
 }
 
-/** 便捷：带合法签名发一份事件。 */
+/** 便捷：带合法签名与当前时间戳发一份事件。 */
 export function webhookSigned(rawBody: string): Promise<Response> {
-  return webhookPOST(rawBody, sign(rawBody));
+  const timestamp = nowSeconds();
+  return webhookPOST(rawBody, sign(rawBody, WEBHOOK_SECRET, timestamp), timestamp);
 }
 
 export function inventoryGET(): Promise<Response> {
@@ -76,8 +94,16 @@ export function logGET(): Promise<Response> {
   return logGETHandler();
 }
 
-export function reconcilePOST(): Promise<Response> {
-  return reconcileHandler();
+export function reconcilePOST(body?: unknown): Promise<Response> {
+  const init: RequestInit =
+    body === undefined
+      ? { method: "POST" }
+      : {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        };
+  return reconcileHandler(new Request("http://shop.local/api/sync/reconcile", init));
 }
 
 /** 进程内起 mock ERP（随机端口），并把 ERP_BASE_URL 指过去。 */

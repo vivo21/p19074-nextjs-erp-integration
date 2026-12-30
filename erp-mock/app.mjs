@@ -51,13 +51,15 @@ export function makeErpHandler(secret = ERP_SECRET_DEFAULT) {
       return;
     }
 
-    // 演示/联调辅助：让 mock 用自己的密钥给任意 JSON 签名，方便起服后 curl 回放。
+    // 演示/联调辅助：让 mock 用当前 Unix 秒和密钥给任意 JSON 签名，方便起服后 curl 回放。
+    // 客户端需把 timestamp 放进 X-ERP-Timestamp，并原样发送 body；签名为 HMAC(`${timestamp}.${body}`)。
     if (req.method === "POST" && url.pathname === "/erp/v1/sign") {
       let body = "";
       for await (const chunk of req) body += chunk;
-      const sig = createHmac("sha256", secret).update(body).digest("hex");
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const sig = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ signature: `sha256=${sig}` }));
+      res.end(JSON.stringify({ timestamp, signature: `sha256=${sig}` }));
       return;
     }
 
