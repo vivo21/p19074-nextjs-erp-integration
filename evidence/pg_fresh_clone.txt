@@ -1,3 +1,5 @@
+note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in this evidence copy; commands and outputs are otherwise verbatim
+
 p19074 V2 PostgreSQL rework evidence
 recorded_at_utc=2026-12-30T15:56:16Z
 branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
