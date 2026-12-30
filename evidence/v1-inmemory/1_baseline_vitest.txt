@@ -1,0 +1,316 @@
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
+
+ RUN  v2.1.8 D:/ClawHunt/deliverables/p19074-nextjs-erp-integration
+
+ ✓ verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s1 合法签名被接受
+ × verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+   → expected 200 to be 401 // Object.is equality
+ × verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+   → expected 200 to be 401 // Object.is equality
+ × verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s4 签名格式伪造（换前缀 / 截断）→ 401
+   → expected 200 to be 401 // Object.is equality
+ ✓ verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s5 签名合法但事件被重放前库存先查签名：签名失败不留日志副作用
+ × verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t1 旧版本快照 → stale，库存不动（W-001 当前 v8，推 v3）
+   → expected 'applied' to be 'stale' // Object.is equality
+ ✓ verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t2 更新版本快照 → applied
+ × verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
+   → expected 'applied' to be 'stale' // Object.is equality
+ × verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t4 乱序到达（先 v9 后 v7）：终态保持 v9
+   → expected 1 to be 500 // Object.is equality
+ × verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次
+   → expected true to be false // Object.is equality
+ × verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d2 同一事件并发三次：恰好一次 applied，库存只加一次
+   → expected [ 'applied', 'applied', 'applied' ] to have a length of 1 but got 3
+ ✓ verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d3 不同 event_id 是两个事实：都入账
+ × verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
+   → expected 'applied' to be 'duplicate' // Object.is equality
+ ✓ verifier/contract.test.ts > 接口契约 > c1 库存回显：35 行、按 sku 升序、字段齐全
+ ✓ verifier/contract.test.ts > 接口契约 > c2 缺 event_id → 422 invalid_event_id
+ ✓ verifier/contract.test.ts > 接口契约 > c3 未知事件类型 → 422 unknown_event_type
+ ✓ verifier/contract.test.ts > 接口契约 > c4 字段级校验：delta=0 → invalid_delta；qty=-3 → invalid_qty
+ ✓ verifier/contract.test.ts > 接口契约 > c5 无签名头 → 401 missing_signature（且库存不变）
+ ✓ verifier/contract.test.ts > 接口契约 > c6 事件日志：初始为空；成功事件后可见且带 event_id/type/outcome
+ ✓ verifier/regression.test.ts > 既有功能回归 > r1 种子数据与公式一致：W-001=29/8、W-059=82/9、W-075=13/4
+ ✓ verifier/regression.test.ts > 既有功能回归 > r2 stock_delta 生效：W-001 +5 → 34，版本 +1
+ ✓ verifier/regression.test.ts > 既有功能回归 > r3 stock_set 更新版本生效：W-001 v12 → qty/版本都落
+ ✓ verifier/regression.test.ts > 既有功能回归 > r4 事件只动目标 sku：改 W-005 不影响 W-003
+ ✓ verifier/regression.test.ts > 既有功能回归 > r5 日志顺序：最新在前
+ × verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p1 三页 65 行全部应用：报表口径正确，ERP 新 sku 入库
+   → expected 1 to be 3 // Object.is equality
+ × verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku
+   → expected [] to deeply equal [ 'W-071', 'W-072', 'W-073', …(2) ]
+ × verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p3 第二次对账（ERP 未变）：0 applied / 65 stale / missing 不变
+   → expected 25 to be 65 // Object.is equality
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p4 ERP 连不上 → 502 erp_unreachable，库存不被改动
+ × verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存
+   → expected 200 to be 502 // Object.is equality
+ ✓ verifier/web.test.tsx > 同步台页面 > f1 初始加载：库存行数与 [data-total] 一致
+ ✓ verifier/web.test.tsx > 同步台页面 > f2 点击对账：报表行显示页数/更新/跳过数量
+ × verifier/web.test.tsx > 同步台页面 > f3 报表必须列出 missing：缺失数量与 sku 都在页面上
+   → expected null not to be null
+ ✓ verifier/web.test.tsx > 同步台页面 > f4 事件日志按结果渲染中文徽章
+ ✓ verifier/web.test.tsx > 同步台页面 > f5 库存接口故障 → role=alert 中文提示
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ verifier/idempotency.test.ts:18:26
+     16|     const second = await webhookSigned(raw);
+     17|     const body = await jsonOf(second);
+     18|     expect(body.applied).toBe(false);
+       |                          ^
+     19|     expect(body.status).toBe("duplicate");
+     20|     expect(body.event_id).toBe("evt-d1");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/14]⎯
+
+ FAIL  verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d2 同一事件并发三次：恰好一次 applied，库存只加一次
+AssertionError: expected [ 'applied', 'applied', 'applied' ] to have a length of 1 but got 3
+
+- Expected
++ Received
+
+- 1
++ 3
+
+ ❯ verifier/idempotency.test.ts:29:53
+     27|     const bodies = await Promise.all(results.map((r) => r.json()));
+     28|     const statuses = bodies.map((b: any) => (b.status === "applied" ? …
+     29|     expect(statuses.filter((s) => s === "applied")).toHaveLength(1);
+       |                                                     ^
+     30|     expect(statuses.filter((s) => s === "duplicate")).toHaveLength(2);
+     31|     expect(await qtyOf("W-005")).toBe(42); // 36 + 6，一次
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/14]⎯
+
+ FAIL  verifier/idempotency.test.ts > event_id 幂等（拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较，日志 outcome 依次 applied→duplicate
+AssertionError: expected 'applied' to be 'duplicate' // Object.is equality
+
+Expected: "duplicate"
+Received: "applied"
+
+ ❯ verifier/idempotency.test.ts:45:27
+     43|     expect(first.applied).toBe(true);
+     44|     const second = await jsonOf(await webhookSigned(raw));
+     45|     expect(second.status).toBe("duplicate");
+       |                           ^
+     46|     expect(second.applied).toBe(false);
+     47|     const events = (await jsonOf(await logGET())).events;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/14]⎯
+
+ FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t1 旧版本快照 → stale，库存不动（W-001 当前 v8，推 v3）
+AssertionError: expected 'applied' to be 'stale' // Object.is equality
+
+Expected: "stale"
+Received: "applied"
+
+ ❯ verifier/ordering.test.ts:16:25
+     14|     expect(res.status).toBe(200);
+     15|     const body = await jsonOf(res);
+     16|     expect(body.status).toBe("stale");
+       |                         ^
+     17|     expect(body.applied).toBe(false);
+     18|     const row = await rowOf("W-001");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/14]⎯
+
+ FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
+AssertionError: expected 'applied' to be 'stale' // Object.is equality
+
+Expected: "stale"
+Received: "applied"
+
+ ❯ verifier/ordering.test.ts:31:25
+     29|   it("t3 同版本快照（重传）→ stale，不改库存", async () => {
+     30|     const body = await jsonOf(await webhookSigned(setEvent("evt-t3", "…
+     31|     expect(body.status).toBe("stale");
+       |                         ^
+     32|     const row = await rowOf("W-001");
+     33|     expect(row.qty).toBe(29);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/14]⎯
+
+ FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t4 乱序到达（先 v9 后 v7）：终态保持 v9
+AssertionError: expected 1 to be 500 // Object.is equality
+
+- Expected
++ Received
+
+- 500
++ 1
+
+ ❯ verifier/ordering.test.ts:41:21
+     39|     await webhookSigned(setEvent("evt-t4b", "W-001", 1, 7));
+     40|     const row = await rowOf("W-001");
+     41|     expect(row.qty).toBe(500);
+       |                     ^
+     42|     expect(row.version).toBe(9);
+     43|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/14]⎯
+
+ FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p1 三页 65 行全部应用：报表口径正确，ERP 新 sku 入库
+AssertionError: expected 1 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 1
+
+ ❯ verifier/reconcile.test.ts:22:26
+     20|     const report = await jsonOf(await reconcilePOST());
+     21|     expect(ERP_ROWS.length).toBe(65);
+     22|     expect(report.pages).toBe(3);
+       |                          ^
+     23|     expect(report.rows).toBe(65);
+     24|     expect(report.applied).toBe(65);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/14]⎯
+
+ FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku
+AssertionError: expected [] to deeply equal [ 'W-071', 'W-072', 'W-073', …(2) ]
+
+- Expected
++ Received
+
+- Array [
+-   "W-071",
+-   "W-072",
+-   "W-073",
+-   "W-074",
+-   "W-075",
+- ]
++ Array []
+
+ ❯ verifier/reconcile.test.ts:38:28
+     36|   it("p2 对账报表列出 missing：在库但 ERP 台账没有的 5 个 sku", async …
+     37|     const report = await jsonOf(await reconcilePOST());
+     38|     expect(report.missing).toEqual(["W-071", "W-072", "W-073", "W-074"…
+       |                            ^
+     39|     // missing 的 sku 仍在库（对账不擅自删行，只上报）
+     40|     const body = await jsonOf(await inventoryGET());
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/14]⎯
+
+ FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p3 第二次对账（ERP 未变）：0 applied / 65 stale / missing 不变
+AssertionError: expected 25 to be 65 // Object.is equality
+
+- Expected
++ Received
+
+- 65
++ 25
+
+ ❯ verifier/reconcile.test.ts:48:34
+     46|     const report = await jsonOf(await reconcilePOST());
+     47|     expect(report.applied).toBe(0);
+     48|     expect(report.skipped_stale).toBe(65);
+       |                                  ^
+     49|     expect(report.missing).toEqual(["W-071", "W-072", "W-073", "W-074"…
+     50|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/14]⎯
+
+ FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP） > p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存
+AssertionError: expected 200 to be 502 // Object.is equality
+
+- Expected
++ Received
+
+- 502
++ 200
+
+ ❯ verifier/reconcile.test.ts:93:26
+     91|     try {
+     92|       const res = await reconcilePOST();
+     93|       expect(res.status).toBe(502);
+       |                          ^
+     94|       expect((await jsonOf(res)).error.code).toBe("erp_error");
+     95|       expect(hits).toBeGreaterThanOrEqual(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/14]⎯
+
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+AssertionError: expected 200 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 200
+
+ ❯ verifier/signature.test.ts:17:24
+     15|     const raw = deltaEvent("evt-s2", "W-001", 9);
+     16|     const res = await webhookPOST(raw, sign(raw, "whsec_wrong_secret")…
+     17|     expect(res.status).toBe(401);
+       |                        ^
+     18|     expect((await jsonOf(res)).error.code).toBe("invalid_signature");
+     19|     const body = await jsonOf(await inventoryGET());
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/14]⎯
+
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+AssertionError: expected 200 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 200
+
+ ❯ verifier/signature.test.ts:28:24
+     26|     const tampered = setEvent("evt-s3", "W-005", 999, 30);
+     27|     const res = await webhookPOST(tampered, signature);
+     28|     expect(res.status).toBe(401);
+       |                        ^
+     29|     expect((await jsonOf(res)).error.code).toBe("invalid_signature");
+     30|     const body = await jsonOf(await inventoryGET());
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/14]⎯
+
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s4 签名格式伪造（换前缀 / 截断）→ 401
+AssertionError: expected 200 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 200
+
+ ❯ verifier/signature.test.ts:39:25
+     37|     const good = sign(raw);
+     38|     const resA = await webhookPOST(raw, `v1=${good.slice(7)}`);
+     39|     expect(resA.status).toBe(401);
+       |                         ^
+     40|     expect((await jsonOf(resA)).error.code).toBe("invalid_signature");
+     41| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/14]⎯
+
+ FAIL  verifier/web.test.tsx > 同步台页面 > f3 报表必须列出 missing：缺失数量与 sku 都在页面上
+AssertionError: expected null not to be null
+ ❯ verifier/web.test.tsx:97:25
+     95|     await flush();
+     96|     const missing = document.querySelector("[data-missing]");
+     97|     expect(missing).not.toBeNull();
+       |                         ^
+     98|     expect(missing?.textContent).toContain("5");
+     99|     expect(missing?.textContent).toContain("W-071");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/14]⎯
+
+ Test Files  5 failed | 2 passed (7)
+      Tests  14 failed | 20 passed (34)
+   Start at  07:06:07
+   Duration  1.29s (transform 272ms, setup 0ms, collect 732ms, tests 314ms, environment 612ms, prepare 960ms)
+
