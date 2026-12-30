@@ -2,12 +2,15 @@ import { inventory } from "../../../../server/inventory";
 import { erpBaseUrl, RECONCILE_MAX_PAGES, RECONCILE_PAGE_SIZE } from "../../../../server/config";
 
 /**
- * 全量对账（修复版）：跟 next_cursor 翻到台账尽头（上限 RECONCILE_MAX_PAGES 页，
- * 防对方游标 bug 导致死循环）。先攒齐全部行再一次写入——任何一页失败整轮作废，
+ * 全量对账（参考解，PostgreSQL 落库）。
+ * 跟 next_cursor 翻到台账尽头（上限 RECONCILE_MAX_PAGES 页，防对方游标 bug 死循环）。
+ * 先攒齐全部行再一次写入（单个数据库事务）——任何一页失败整轮作废，
  * 库存不会停在半本同步的中间态。
- * missing = 在库但本轮 ERP 台账未出现的 sku：只上报、不擅自删行，
- * 删不删是业务决定，对账的职责是把差异摊开。
+ * missing = 在库但本轮 ERP 台账未出现的 sku：只上报、不擅自删行。
+ * diff = 写入后逐 SKU 比较 inventory 与 ERP 台账（qty/version）的差异行数。
  */
+
+export const dynamic = "force-dynamic";
 
 function err(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
@@ -47,7 +50,7 @@ export async function POST() {
   }
 
   const at = new Date().toISOString();
-  const r = inventory.reconcileApply(rows, at);
+  const r = await inventory.reconcileApply(rows, at);
 
   return Response.json({
     pages,
@@ -55,5 +58,6 @@ export async function POST() {
     applied: r.applied,
     skipped_stale: r.stale,
     missing: r.missing,
+    diff: r.diff,
   });
 }

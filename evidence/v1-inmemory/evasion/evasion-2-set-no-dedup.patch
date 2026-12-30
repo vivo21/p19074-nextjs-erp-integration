@@ -1,0 +1,18 @@
+diff --git a/app/api/webhook/erp/route.ts b/app/api/webhook/erp/route.ts
+index be50895..211cfc8 100644
+--- a/app/api/webhook/erp/route.ts
++++ b/app/api/webhook/erp/route.ts
+@@ -80,11 +80,8 @@ export async function POST(req: Request) {
+       return err(422, "invalid_qty", "qty 必须是非负整数");
+     if (!Number.isInteger(version) || version < 1)
+       return err(422, "invalid_version", "version 必须是正整数");
+-    // duplicate 优先于版本比较：同一事件的重推语义是「已处理过」，不是「旧快照」
+-    if (!inventory.markSeen(eventId)) {
+-      inventory.record(eventId, "stock_set", "duplicate", at);
+-      return Response.json({ status: "duplicate", applied: false, event_id: eventId });
+-    }
++    // 「只有 delta 才需要去重」：认为 stock_set 天然幂等、版本比较足够兜底，
++    // 于是不给它占幂等位——重放的语义被错判成旧快照。
+     const outcome = inventory.applySet(sku, qty, version, at);
+     inventory.record(eventId, "stock_set", outcome, at);
+     return Response.json({ status: outcome, applied: outcome === "applied", event_id: eventId });

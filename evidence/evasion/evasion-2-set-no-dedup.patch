@@ -1,0 +1,22 @@
+diff --git a/server/inventory.ts b/server/inventory.ts
+index d327bd0..ecc4505 100644
+--- a/server/inventory.ts
++++ b/server/inventory.ts
+@@ -203,14 +203,13 @@ class Inventory {
+     at: string
+   ): Promise<"applied" | "duplicate" | "stale"> {
+     return withTransaction(async (c) => {
+-      const ins = await c.query(
++      await c.query(
+         `INSERT INTO ledger (event_id, type, sku, outcome, payload, at)
+          VALUES ($1, 'stock_set', $2, 'applied', $3::jsonb, $4)
+-         ON CONFLICT (event_id) DO NOTHING
+-         RETURNING seq`,
++         ON CONFLICT (event_id) DO UPDATE
++           SET outcome = 'applied', payload = EXCLUDED.payload, at = EXCLUDED.at`,
+         [eventId, sku, JSON.stringify({ sku, qty, version }), at]
+       );
+-      if (!ins.rowCount) return "duplicate";
+       const upd = await c.query(
+         `INSERT INTO inventory (sku, supplier_id, qty, version, updated_at)
+          VALUES ($1, $2, $3, $4, $5)
