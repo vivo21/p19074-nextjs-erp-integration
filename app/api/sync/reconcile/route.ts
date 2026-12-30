@@ -13,7 +13,7 @@ function err(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
 }
 
-export async function POST() {
+export async function POST(_req?: Request) {
   const url = `${erpBaseUrl()}/erp/v1/stock?limit=${RECONCILE_PAGE_SIZE}`;
   let res: Response;
   try {

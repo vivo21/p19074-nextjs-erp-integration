@@ -185,4 +185,43 @@ describe("PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全�
       await erp.close();
     }
   });
+
+  it("db7 对账运行与差异表真实落库：done 1 行、1800 条 match、diff_count=0、cursor=null", async () => {
+    const erp = await startErp();
+    try {
+      await jsonOf(await reconcilePOST());
+      const runs = (await pool.query("SELECT * FROM reconcile_runs ORDER BY id DESC")).rows;
+      expect(runs).toHaveLength(1);
+      expect(runs[0]).toMatchObject({
+        status: "done",
+        pages: 3,
+        rows: 1800,
+        applied: 1800,
+        skipped_stale: 0,
+        diff_count: 0,
+        missing: [],
+        cursor: null,
+        attempts: 0,
+      });
+      expect(runs[0].finished_at).not.toBeNull();
+      const items = await pool.query(
+        "SELECT count(*)::int AS total, count(*) FILTER (WHERE diff_kind = 'match')::int AS matched, count(DISTINCT sku)::int AS unique_skus, count(*) FILTER (WHERE diff_kind = 'pending')::int AS pending FROM reconcile_items WHERE run_id = $1",
+        [runs[0].id]
+      );
+      expect(items.rows[0]).toEqual({ total: 1800, matched: 1800, unique_skus: 1800, pending: 0 });
+      const sample = await pool.query(
+        "SELECT erp_qty, erp_version, local_qty, local_version, diff_kind FROM reconcile_items WHERE run_id = $1 AND sku = 'SKU-0001'",
+        [runs[0].id]
+      );
+      expect(sample.rows[0]).toEqual({
+        erp_qty: 10,
+        erp_version: 23,
+        local_qty: 10,
+        local_version: 23,
+        diff_kind: "match",
+      });
+    } finally {
+      await erp.close();
+    }
+  });
 });
