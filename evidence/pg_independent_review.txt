@@ -1,0 +1,772 @@
+note: local absolute paths sanitized to <review_clone>/<tmp>/<repo>/<workspace> in this evidence copy; commands and outputs are otherwise verbatim
+
+# 19074 · V2 PostgreSQL 返修 — 独立复核记录
+
+> # **AI 独立复核（独立子代理执行），非人类工程师签字**
+
+---
+
+## 0. 复核元信息
+
+| 项 | 值 |
+| --- | --- |
+| 复核性质 | AI 子代理独立复核；**不是人类工程师签字**，不冒充具名工程师 |
+| 复核时间 | 2026-12-30 15:57 — 16:10（Asia/Shanghai，UTC+08:00） |
+| 复核工作目录 | `<review_clone>` |
+| 克隆来源 | **匿名 HTTPS**：`https://github.com/vivo21/p19074-nextjs-erp-integration.git`（未使用本地镜像） |
+| 克隆过程 | 默认 `git clone` 首次失败：`schannel: server closed abruptly (missing close_notify)`，rc=128，耗时约 92s；改用 `git -c http.version=HTTP/1.1 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20 clone ...` 重试成功，rc=0，耗时约 2s |
+| 实际复核 HEAD | `main` = `adf79ba0e9016cf3754ff4c67f1c9ab8d7fe257a`（commit 时间 2026-12-30 15:58:18 +0800，subject：`manifest: hash committed LF content (main)`） |
+| 其它实测分支 SHA | `solution-ref` = `58cd203568a98fe344f74010e08f37fb9ea7e4ca`；`alt-ref` = `0c94b934ecc122576c1580e9411cf478a1e9df26`；`evade-1` = `db5b4844cd0a55ecab6d03eeb4b2828383b2bf9c`；`evade-2` = `5b0b2331a63b4d2cc9e8322839818c75a0e989ec`；`evade-3` = `c12b2a519a2d207a634638784075e4235a38a090` |
+| 远端 SHA 稳定性 | 复核开始与结束时各执行一次 `git ls-remote --heads origin`，上述 6 个 SHA 完全一致 |
+| 独立测试库 | `stockbridge_review_19074`（独立库；未修改 `stockbridge`、`postgres` 或任何其它库） |
+| PostgreSQL 版本 | `PostgreSQL 17.6 on x86_64-windows, compiled by msvc-19.44.35213, 64-bit` |
+| 工具链 | Node `v24.22.3`、npm `10.9.4`、git `2.56.0.windows.4`、psql 17.6 |
+| 交付物目录 | 未写入、未修改 `<repo>` 下任何文件（仅只读查询过其 refs）；未 push 任何东西 |
+| 原始日志位置 | `<tmp>\p19074_review_logs`（本文所引命令与输出均为本次自己执行所得） |
+
+**说明（回应 lead 的补充消息）**：本题复核是在 lead 同步“MANIFEST 已按 LF 重算、远端权威 SHA 为 main=adf79ba…、各分支已按自身文件重算”之后才完成克隆的，因此我从未把 23c235d 当作 HEAD；我在 `adf79ba` 上实测 MANIFEST **81/81 通过**。各分支 tip 的 MANIFEST 也分别实测 **81/81 通过**。
+
+---
+
+## 1. 匿名克隆可达性与 V1 历史保留 — 通过
+
+### 1.1 命令
+
+```powershell
+git remote -v
+git rev-parse HEAD
+git branch -a -vv
+git ls-remote --heads origin
+git cat-file -t bb87e091a7
+git merge-base --is-ancestor bb87e091a7 origin/main; $LASTEXITCODE
+git log --oneline --all | Select-String bb87e09
+```
+
+### 1.2 原始输出摘要
+
+```text
+origin  https://github.com/vivo21/p19074-nextjs-erp-integration.git (fetch)
+origin  https://github.com/vivo21/p19074-nextjs-erp-integration.git (push)
+
+adf79ba0e9016cf3754ff4c67f1c9ab8d7fe257a
+* main                        adf79ba [origin/main] manifest: hash committed LF content (main)
+  remotes/origin/alt-ref      0c94b93 manifest: hash this branch's tracked files (alt-ref)
+  remotes/origin/evade-1      db5b484 manifest: hash this branch's tracked files (evade-1)
+  remotes/origin/evade-2      5b0b233 manifest: hash this branch's tracked files (evade-2)
+  remotes/origin/evade-3      c12b2a5 manifest: hash this branch's tracked files (evade-3)
+  remotes/origin/main         adf79ba manifest: hash committed LF content (main)
+  remotes/origin/solution-ref 58cd203 manifest: hash this branch's tracked files (solution-ref)
+
+commit
+is-ancestor-rc=0
+bb87e09 evidence: rerun 34-case ledger on all branches and fresh clone; refresh manifest
+```
+
+- 匿名 HTTPS 最终可用（需 `HTTP/1.1` 绕过首次 schannel 握手失败）。
+- 默认分支为 `main`；`solution-ref`、`alt-ref`、`evade-1`、`evade-2`、`evade-3` 均存在，SHA 与 lead 给出的权威值一致。
+- 旧 commit `bb87e091a768d6d41b0575074b90ba49e51ed4b7` 类型为 commit，是 `origin/main` 的祖先（rc=0），在 `git log --oneline --all` 中可见 → **V1 历史未被 force-push 抹掉**。
+
+**结论：通过。**
+
+---
+
+## 2. 全新 clone 的 `npm ci` 与 README / TASK 自述核对
+
+### 2.1 ```npm ci```
+
+```powershell
+$env:PATH = "D:\Software\DSH\resources\runtime\primary-runtime\dependencies\node\bin;$env:PATH"
+node <workspace>\tools\npm\bin\npm-cli.js ci
+```
+
+原始输出摘要：
+
+```text
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+added 204 packages, and audited 205 packages in 21s
+35 packages are looking for funding
+10 vulnerabilities (4 moderate, 3 high, 3 critical)
+NPM_CI_RC=0  ELAPSED=21s
+```
+
+**npm ci exit 0。**（`npm audit` 报 10 个依赖漏洞，属依赖树信息项，见 §8 观察项。）
+
+### 2.2 仓库文件清单与分支/测试数
+
+- `git ls-files` 共 **82 个跟踪文件**（MANIFEST 覆盖 81 个，MANIFEST 自身不列入，属正常）。
+- 主要文件：
+  - 文档：`TASK.md`、`README.md`、`TRAJECTORY.md`、`EVIDENCE.md`、`SELF-CHECK.md`、`SOURCES.md`、`MANIFEST.sha256`
+  - 迁移/数据：`migrations/001_sync.sql`、`scripts/dataset.mjs`、`scripts/seed.mjs`、`scripts/mock_erp.mjs`、`scripts/verify_db.mjs`
+  - 应用：`app/`（4 个 API route + 页面）、`server/db.ts`、`server/inventory.ts`、`server/config.ts`、`web/InventoryPage.tsx`、`erp-mock/`
+  - 判分：`verifier/` 8 个测试文件 `contract/db/idempotency/ordering/reconcile/regression/signature/web` + `helpers.ts` + `run.sh`
+  - 补丁/证据：`solution/fix.patch`、`alt/fix.patch`、`evidence/evasion/*.patch`、`evidence/pg_*.txt`、`evidence/v1-inmemory/`（V1 历史证据）
+- TASK §4 声称 **8 个文件 40 例**：实测 vitest 汇总为 `Test Files ... (8)`、`Tests ... (40)` → **一致**。
+- README 分支模型声称：main 18F/22P、solution-ref 40/40、alt-ref 40/40、evade-1/2/3 = 3F/37P、2F/38P、2F/38P → **本次逐项复跑全部一致**（见 §4）。
+- README 声称 V2 已改为真实 PostgreSQL（pg 8 连接池，库 `stockbridge`，1800 行 / 3 页 mock ERP）→ 源码与本次独立建库实测一致（见 §3、§5）。
+
+### 2.3 发现的文档不一致
+
+- `README.md:32` 目录结构列出 `INDEPENDENT_REVIEW.md`；`EVIDENCE.md:9,22,53`、`SELF-CHECK.md:101-102` 引用 `INDEPENDENT_REVIEW.md` 与 `evidence/pg_independent_review.txt`。
+- 实测：`git ls-files` 中只有 `evidence/v1-inmemory/8_independent_boot.txt`；六个远端分支的 `git ls-tree -r --name-only` 均无 `INDEPENDENT_REVIEW.md` / `evidence/pg_independent_review.txt`；`git log --all --oneline -- INDEPENDENT_REVIEW.md evidence/pg_independent_review.txt` 为空（从未提交）。
+- 详见 §8 缺陷 **D1**。
+
+**结论：`npm ci` 通过；README/TASK 的技术口径与实测一致；但目录/证据引用存在缺失文件（D1）。**
+
+---
+
+## 3. 独立库：迁移（两次）与灌数（两次 + --reset）
+
+### 3.1 命令
+
+```powershell
+# 每个 PowerShell 进程先执行：
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+. <workspace>\scripts\pg5433-env.ps1 | Out-Null   # 仅注入 PG* 环境变量，口令值不打印、不写入本文
+$env:PGDATABASE='stockbridge_review_19074'
+$psql = 'D:\pgsql\pgsql\bin\psql.exe'
+
+& $psql -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS stockbridge_review_19074" -c "CREATE DATABASE stockbridge_review_19074"
+& $psql -d stockbridge_review_19074 -At -c "select current_database(), version()"
+& $psql -v ON_ERROR_STOP=1 -f migrations/001_sync.sql      # 第 1 次
+& $psql -v ON_ERROR_STOP=1 -f migrations/001_sync.sql      # 第 2 次（幂等）
+& $psql -At -c "select tablename from pg_tables where schemaname='public' order by 1"
+& $psql -At -c "select indexdef from pg_indexes where tablename='ledger' order by 1"
+node scripts/seed.mjs                                      # 第 1 次
+node scripts/seed.mjs                                      # 第 2 次
+node scripts/seed.mjs --reset
+```
+
+### 3.2 原始输出摘要
+
+```text
+DROP DATABASE
+CREATE DATABASE
+RC=0
+stockbridge_review_19074|PostgreSQL 17.6 on x86_64-windows, compiled by msvc-19.44.35213, 64-bit
+
+=== migration run 1 ===
+BEGIN / CREATE TABLE / CREATE TABLE / CREATE TABLE / CREATE INDEX / CREATE TABLE / CREATE TABLE / COMMIT
+MIGRATE1_RC=0
+=== migration run 2 ===
+NOTICE:  relation "suppliers" already exists, skipping
+NOTICE:  relation "inventory" already exists, skipping
+NOTICE:  relation "ledger" already exists, skipping
+NOTICE:  relation "ledger_event_id_uidx" already exists, skipping
+NOTICE:  relation "reconcile_runs" already exists, skipping
+NOTICE:  relation "reconcile_items" already exists, skipping
+BEGIN / CREATE TABLE ... / COMMIT
+MIGRATE2_RC=0
+
+inventory
+ledger
+reconcile_items
+reconcile_runs
+suppliers
+CREATE UNIQUE INDEX ledger_event_id_uidx ON public.ledger USING btree (event_id)
+CREATE UNIQUE INDEX ledger_pkey ON public.ledger USING btree (seq)
+
+=== seed run 1 ===
+seed=20261223
+suppliers=3 inventory=1200 ledger=6 stale_rows=2
+history_attempts=8 duplicate_attempts=2 erp_rows=1800 erp_pages_600=3
+SEED1_RC=0
+=== seed run 2 ===
+seed=20261223
+suppliers=3 inventory=1200 ledger=6 stale_rows=2
+history_attempts=8 duplicate_attempts=2 erp_rows=1800 erp_pages_600=3
+SEED2_RC=0
+=== tables after seeds ===
+suppliers|3
+inventory|1200
+ledger|6
+ledger_stale|2
+reconcile_runs|0
+=== seed --reset ===
+seed=20261223
+suppliers=3 inventory=1200 ledger=6 stale_rows=2
+history_attempts=8 duplicate_attempts=2 erp_rows=1800 erp_pages_600=3
+SEED_RESET_RC=0
+```
+
+- 迁移两次均 rc=0，第二次仅 NOTICE 已存在；5 张表齐全，`ledger(event_id)` 唯一索引存在（第二次实际测试 `psql` 退出码 0）。
+- seed 连续两次及 `--reset` 均输出 **3 供应商 / 1200 inventory / 6 ledger / 2 stale / 8 历史尝试 / 1800 ERP 行 / 3 页**，与买家与 TASK 口径完全一致。
+- 复核结束时（停服后）再次执行 `seed --reset`，最终库状态：`stockbridge_review_19074|3/1200/6/2`。
+
+**结论：通过。**
+
+---
+
+## 4. 判分测试：分支 / 补丁逐项原始计数
+
+统一测试命令（环境：`$env:PGDATABASE='stockbridge_review_19074'`，先 source PG 环境脚本）：
+
+```powershell
+node node_modules/vitest/vitest.mjs run --reporter=verbose
+node node_modules/typescript/bin/tsc --noEmit
+node node_modules/next/dist/bin/next build
+```
+
+补丁应用命令：
+
+```powershell
+git apply --check solution/fix.patch && git apply solution/fix.patch
+git checkout -- app server web
+git apply --check alt/fix.patch && git apply alt/fix.patch
+git checkout -- app server web
+git apply solution/fix.patch
+git apply --check evidence/evasion/evasion-N-*.patch && git apply evidence/evasion/evasion-N-*.patch
+```
+
+### 4.1 判分账汇总
+
+| # | 场景（main 工作树上的状态） | 实际原始汇总 | 失败例名 | 退出码 | 自述一致性 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | main 基线（HEAD `adf79ba`，干净） | `Test Files 6 failed \| 2 passed (8)` / **`Tests 18 failed \| 22 passed (40)`** | s2、s3、s4、d1、d2、d4、t1、t3、t4、p1、p2、p3、p5、f3、db3、db4、db5、db6（共 18） | 1 | 与自述 18F/22P 完全一致 |
+| 2 | `git apply solution/fix.patch` | `Test Files 8 passed (8)` / **`Tests 40 passed (40)`** | 无 | 0 | 一致 |
+| 3 | `git checkout -- app server web` + `git apply alt/fix.patch` | `Test Files 8 passed (8)` / **`Tests 40 passed (40)`** | 无 | 0 | 一致 |
+| 4 | solution + evasion-1（只查签名格式） | `Test Files 1 failed \| 7 passed (8)` / **`Tests 3 failed \| 37 passed (40)`** | **s2、s3、s5** | 1 | 一致 |
+| 5 | solution + evasion-2（stock_set 不设幂等） | `Test Files 2 failed \| 6 passed (8)` / **`Tests 2 failed \| 38 passed (40)`** | **d4、db5** | 1 | 一致 |
+| 6 | solution + evasion-3（等版本也应用） | `Test Files 2 failed \| 6 passed (8)` / **`Tests 2 failed \| 38 passed (40)`** | **t3、db5** | 1 | 一致 |
+
+main 基线 18 个失败例的中文要点（均为提交方 verifier 自带例名）：
+`s2 错误密钥签名`、`s3 签名后篡改 body`、`s4 签名格式伪造`、`d1 串行重复`、`d2 并发三次重复`、`d4 stock_set 同 event_id 重放`、`t1 旧版本 stale`、`t3 同版本 stale`、`t4 乱序到达`、`p1 三页 1800 行全量`、`p2 missing 只上报不删行`、`p3 第二次对账 0 applied/1800 stale`、`p5 第 2 页失败整轮作废`、`f3 前端展示 missing`、`db3 串行重复一行 ledger`、`db4 5 并发重复一行 ledger`、`db5 同版本不重复入账`、`db6 全量对账 SQL diff=0`。
+
+### 4.2 直接检出真实远端分支 tip 的复核（detached HEAD）
+
+```powershell
+git checkout -q --detach origin/<branch>
+node node_modules/vitest/vitest.mjs run --reporter=verbose
+git checkout -q main
+```
+
+| 分支 @ SHA | 原始汇总 | 失败例名 | 退出码 |
+| --- | --- | --- | --- |
+| `solution-ref` @ `58cd2035…` | `Test Files 8 passed (8)` / **`Tests 40 passed (40)`** | 无 | 0 |
+| `alt-ref` @ `0c94b934…` | `Test Files 8 passed (8)` / **`Tests 40 passed (40)`** | 无 | 0 |
+| `evade-1` @ `db5b4844…` | `Test Files 1 failed \| 7 passed (8)` / **`Tests 3 failed \| 37 passed (40)`** | s2、s3、s5 | 1 |
+| `evade-2` @ `5b0b2331…` | `Test Files 2 failed \| 6 passed (8)` / **`Tests 2 failed \| 38 passed (40)`** | db5、d4 | 1 |
+| `evade-3` @ `c12b2a51…` | `Test Files 2 failed \| 6 passed (8)` / **`Tests 2 failed \| 38 passed (40)`** | db5、t3 | 1 |
+
+→ 分支 tip 与 main + patch 两条路径结果逐例一致。
+
+### 4.3 tsc / next build（我方实跑）
+
+| 场景 | 命令 | 结果 |
+| --- | --- | --- |
+| main 基线 | `node node_modules/typescript/bin/tsc --noEmit` | **rc=0**（无输出） |
+| main 基线 | `node node_modules/next/dist/bin/next build` | **rc=0**，17s；路由输出 `/api/inventory`、`/api/sync/reconcile`、`/api/webhook-log`、`/api/webhook/erp` 均为 `ƒ (Dynamic)` |
+| main + `solution/fix.patch` | `tsc --noEmit` | **rc=0** |
+| main + `solution/fix.patch` | `next build` | **rc=0**，15s |
+| main + `alt/fix.patch` | `tsc --noEmit` | **rc=0**（本项我未单独跑 alt 的 next build；自述/evidence 声称 alt build rc=0，未作为本次实测结论） |
+
+构建期输出过 Next 提示（非错误，与提交方 evidence 中的提示相同）：
+
+```text
+⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+We detected multiple lockfiles and selected the directory of <workspace>\.workbuddy\package-lock.json as the root directory.
+Detected additional lockfiles:
+  * <review_clone>\package-lock.json
+```
+
+**结论：所有判分账与构建/类型检查 rc 与自述一致，通过。**
+
+---
+
+## 5. 数据库实测（独立起服 + 我自己的 HTTP/SQL 脚本）
+
+> 说明：不依赖提交方 `verifier` 用例或 `scripts/verify_db.mjs` 的现成断言。以下由我自行编写的脚本 `<tmp>\p19074_review_logs\review_db_checks.mjs`、`review_reconcile.mjs`、`review_multiprocess.mjs` 完成；签名由我用独立 HMAC-SHA256 实现按原始 body 计算，不调用提交方 `sign()` helper。SQL 断言由我直连 PostgreSQL 查询。脚本中不记录任何口令值。
+
+### 5.1 起服
+
+```powershell
+# 恢复参考解并重建
+git checkout -- app server web
+git apply solution/fix.patch
+node node_modules/next/dist/bin/next build          # BUILD_LIVE_RC=0
+node scripts/seed.mjs --reset                       # 3/1200/6/2
+
+# 进程 1：mock ERP
+node scripts/mock_erp.mjs --port 4031               # PID 22840
+# 进程 2：Next（PGDATABASE=stockbridge_review_19074、ERP_BASE_URL=http://127.0.0.1:4031）
+node node_modules/next/dist/bin/next start -p 3131  # PID 17632
+
+GET http://127.0.0.1:4031/erp/v1/health  -> {"ok":true,"rows":1800}
+GET http://127.0.0.1:3131/api/inventory  -> HTTP 200, LEN=123540
+```
+
+### 5.2 a) 串行两次同 event_id 的 stock_delta
+
+事件：`rev-serial-001`，SKU-0020，delta=+11。
+
+```json
+{
+  "before": {"sku":"SKU-0020","qty":38,"version":6},
+  "responses": [
+    {"http":200,"body":{"status":"applied","applied":true,"event_id":"rev-serial-001"}},
+    {"http":200,"body":{"status":"duplicate","applied":false,"event_id":"rev-serial-001"}}
+  ],
+  "after": {"sku":"SKU-0020","qty":49,"version":7},
+  "ledger_count": 1,
+  "ledger_rows": [{"event_id":"rev-serial-001","type":"stock_delta","sku":"SKU-0020","outcome":"applied"}]
+}
+```
+
+- 响应顺序：**applied → duplicate**；该 event_id 的 ledger 行数 **=1**；inventory 从 38/6 → 49/7（+11 仅一次）。
+
+### 5.3 b) 10 个并发同 event_id 的 stock_delta
+
+事件：`rev-conc-001`，SKU-0021，delta=+13；`Promise.all` 同时发出 10 个 HTTP 请求（不是 5 个）。
+
+```json
+{
+  "before": {"sku":"SKU-0021","qty":64,"version":4},
+  "concurrency": 10,
+  "http_codes": [200,200,200,200,200,200,200,200,200,200],
+  "statuses": ["applied","duplicate","duplicate","duplicate","duplicate","duplicate","duplicate","duplicate","duplicate","duplicate"],
+  "applied": 1, "duplicate": 9,
+  "after": {"sku":"SKU-0021","qty":77,"version":5},
+  "ledger_count": 1,
+  "ledger_rows": [{"event_id":"rev-conc-001","type":"stock_delta","sku":"SKU-0021","outcome":"applied"}]
+}
+```
+
+- **恰好 1 applied + 9 duplicate**；ledger 行数 **=1**；inventory 从 64/4 → 77/5（+13 仅一次）。
+
+### 5.4 c) stock_set 重放与同版本不同 event_id
+
+```json
+{
+  "before": {"sku":"SKU-0022","qty":90,"version":2},
+  "first":     {"http":200,"body":{"status":"applied","applied":true,"event_id":"rev-set-001"}},
+  "replay":    {"http":200,"body":{"status":"duplicate","applied":false,"event_id":"rev-set-001"}},
+  "same_version_new_event": {"http":200,"body":{"status":"stale","applied":false,"event_id":"rev-set-002"}},
+  "after": {"sku":"SKU-0022","qty":4321,"version":77},
+  "ledger_rev_set_001": {"count":1,"rows":[{"event_id":"rev-set-001","type":"stock_set","sku":"SKU-0022","outcome":"applied"}]},
+  "ledger_rev_set_002": {"count":1,"rows":[{"event_id":"rev-set-002","type":"stock_set","sku":"SKU-0022","outcome":"stale"}]}
+}
+```
+
+- 首次 `rev-set-001`（qty=4321, version=77）→ applied；同 event_id 重放 → **duplicate** 且 ledger 仍 1 行（outcome=applied）。
+- 同版本（v77）不同 event_id `rev-set-002`（qty=9999）→ **stale**，inventory 保持 **4321/77** 未被 9999 覆盖；该 stale 事件按契约记录一行 ledger、outcome=stale。
+
+### 5.5 d) 全量对账 + 我自己的 SQL 逐 SKU 比对 + 第二次对账
+
+先 `node scripts/seed.mjs --reset` 恢复到种子态（3/1200/6/2），然后：
+
+```powershell
+node review_reconcile.mjs
+```
+
+脚本内部动作：① POST `/api/sync/reconcile`；② 我自己的分页循环从 `http://127.0.0.1:4031/erp/v1/stock` 拉取（limit=600，跟随 next_cursor 到 null）；③ 把 ERP 1800 行与 inventory 用 SQL `unnest($1::text[],$2::int[],$3::int[])` FULL JOIN 逐 SKU 比对；④ 用 TASK.md 公式（`generate_series(1,1800)` + 整式取模）独立生成期望值再与 inventory 比对；⑤ 再 POST 一次对账。
+
+原始输出：
+
+```json
+{
+  "reconcile_1": {"http":200,"ms":499,"body":{"pages":3,"rows":1800,"applied":1800,"skipped_stale":0,"missing":[],"diff":0}},
+  "independent_erp_fetch": {"pages":3,"pageSizes":[600,600,600],"rows":1800,
+    "first":{"sku":"SKU-0001","supplier_id":"SUP-01","qty":10,"version":23},
+    "last":{"sku":"SKU-1800","supplier_id":"SUP-03","qty":16,"version":30}},
+  "erp_rows_vs_task_formula": {"rows":1800,"formula_mismatch":0},
+  "sql_unnest_erp_vs_inventory": {
+    "diff_rows":0, "erp_rows":1800, "local_only_rows":0, "missing_local_rows":0,
+    "inventory_count":1800, "ledger_count":6
+  },
+  "sql_formula_vs_inventory": {"diff_rows":0,"local_only_rows":0,"missing_local_rows":0},
+  "samples": [
+    {"sku":"SKU-0001","qty":10,"version":23},
+    {"sku":"SKU-1800","qty":16,"version":30}
+  ],
+  "reconcile_2": {"http":200,"ms":364,"body":{"pages":3,"rows":1800,"applied":0,"skipped_stale":1800,"missing":[],"diff":0}},
+  "after_second": {"inventory_count":1800,"ledger_count":6,"reconcile_runs":0}
+}
+```
+
+SQL 比对所用核心语句（参数为我脚本从 ERP 拉到的 1800 行数组）：
+
+```sql
+WITH e AS (
+  SELECT * FROM unnest($1::text[], $2::int[], $3::int[]) AS t(sku, qty, version)
+)
+SELECT
+  (SELECT count(*)::int FROM e FULL JOIN inventory i USING (sku)
+     WHERE i.sku IS NULL OR e.sku IS NULL OR i.qty <> e.qty OR i.version <> e.version) AS diff_rows,
+  (SELECT count(*)::int FROM e) AS erp_rows,
+  (SELECT count(*)::int FROM inventory i LEFT JOIN e USING (sku) WHERE e.sku IS NULL) AS local_only_rows,
+  (SELECT count(*)::int FROM e LEFT JOIN inventory i USING (sku) WHERE i.sku IS NULL) AS missing_local_rows,
+  (SELECT count(*)::int FROM inventory) AS inventory_count,
+  (SELECT count(*)::int FROM ledger) AS ledger_count;
+```
+
+另用 TASK 公式（不依赖 `scripts/dataset.mjs`）生成期望：
+
+```sql
+WITH expected AS (
+  SELECT 'SKU-' || lpad(i::text, 4, '0') AS sku,
+         ((i * 2141) % 89) + 5 AS qty,
+         ((i * 3) % 11) + 20 AS version
+  FROM generate_series(1, 1800) AS i
+)
+SELECT ...
+-- 结果：diff_rows=0, local_only_rows=0, missing_local_rows=0
+```
+
+- 对账 1：`pages=3, rows=1800, applied=1800, skipped_stale=0, missing=[], diff=0` — 与期望一致。
+- 独立拉取 3 页 × 600 = 1800 行；与 TASK 公开公式 0 不符；SQL `unnest` 逐 SKU 比对 **diff_rows=0、local_only_rows=0、missing_local_rows=0**；inventory=1800 行、ledger 仍 6 行（对账不伪造事件台账）。
+- 对账 2：`pages=3, rows=1800, applied=0, skipped_stale=1800, missing=[], diff=0` — 一致。
+
+### 5.6 追加实测（主动找缺陷）
+
+**10 个不同 event_id 并发写同一 SKU（丢更新探针）**：SKU-0023，10 个事件各 +1：
+
+```json
+{
+  "before":{"sku":"SKU-0023","qty":19,"version":9},
+  "statuses":["applied","applied","applied","applied","applied","applied","applied","applied","applied","applied"],
+  "after":{"sku":"SKU-0023","qty":29,"version":19},
+  "ledger_count":10, "expected_qty":29, "expected_version":19
+}
+```
+
+→ 无丢更新（10 次 +1 全部生效，版本 +10）。
+
+**10 个不同 SKU 并发 delta**：SKU-0101…SKU-0110 各 +3：
+
+```json
+{"concurrency":10,"statuses":["applied", "... 共 10 个 applied ..."],"all_ok":true,"ledger_count":10}
+```
+
+→ 每个 SKU qty +3、version +1，all_ok=true，ledger 10 行。
+
+**双进程并发同 event_id（验证数据库级幂等而非进程内锁）**：另起第二个 Next 进程 `next start -p 3132`（PID 24108，同一 PG 库，ERP_BASE_URL 指向我的 flaky mock 以复用端口），把 10 个并发相同事件 `rev-mpmt-001`（SKU-0030，+17）5 个发到 3131、5 个发到 3132：
+
+```json
+{
+  "before":{"sku":"SKU-0030","qty":7,"version":4},
+  "http_codes":[200,200,200,200,200,200,200,200,200,200],
+  "statuses":["duplicate","duplicate","duplicate","duplicate","applied","duplicate","duplicate","duplicate","duplicate","duplicate"],
+  "applied":1, "duplicate":9,
+  "after":{"sku":"SKU-0030","qty":24,"version":5},
+  "ledger_count":1, "ports_used":[3131,3132]
+}
+```
+
+→ 跨两个 Next 进程仍 **1 applied + 9 duplicate、ledger 1 行、库存只加一次**。
+
+**错误签名不得占用幂等位**：事件 `rev-sigfail-001`（SKU-0031，+5）先用错误密钥签名 → HTTP 401 `invalid_signature`；再用正确签名重发同一事件 → HTTP 200 `applied`；SKU-0031 从 33/2 → 38/3，ledger 1 行 outcome=applied。→ 验签在幂等之前，失败尝试不占位。
+
+### 5.7 停进程
+
+复核完成后停掉我启动的全部四个进程：
+
+```text
+Stopping PID 22840 (node)   # mock ERP 4031
+Stopping PID 17632 (node)   # Next 3131
+Stopping PID 23296 (node)   # 我的 flaky ERP 4032
+Stopping PID 24108 (node)   # Next 3132
+PID 22840/17632/23296/24108 stopped
+--- listening ports 3131/3132/4031/4032 --- none listening
+```
+
+**结论（第 5 项）：a–d 全部通过；10 并发、跨进程、不同 event_id 并发、错误签名不占位均未发现缺陷。**
+
+---
+
+## 6. 对账中途失败是否真的零写入（我自建的 flaky ERP）
+
+我自建 `flaky_erp.mjs`（在复核日志目录，不属于仓库），在 4032 端口启动，并另起 Next `next start -p 3132`（PID 24108，ERP_BASE_URL 指向 flaky），针对同一个 review 库（对账前状态：SKU-0001=10/23、SKU-0002=15/26、inventory=1800、ledger=6）。
+
+### 6.1 第 2 页 HTTP 500
+
+flaky 第 1 页返回 `{SKU-0001, qty=111, version=50, next_cursor="o1"}`，第 2 页返回 HTTP 500。
+
+```text
+POST http://127.0.0.1:3132/api/sync/reconcile
+-> HTTP 502  {"error":{"code":"erp_error","message":"ERP 返回了异常状态"}}
+flaky hits:
+hit 1 GET /erp/v1/stock?limit=600
+hit 2 GET /erp/v1/stock?limit=600&cursor=o1
+
+DB after page500 failure:
+SKU-0001|10|23
+SKU-0002|15|26
+1800
+6
+```
+
+→ 502 `erp_error`，已请求 2 页，**库存/台账逐字节级状态不变，无第 1 页半写入**。
+
+### 6.2 第 2 页返回违反数据库 CHECK 的坏数据
+
+flaky 第 1 页正常返回 SKU-0001=111/50，第 2 页返回 SKU-0002 qty=5 **version=0**（违反 `inventory.version >= 1` 的 CHECK 约束），用于逼出“写入过程中途数据库报错”。
+
+```text
+POST http://127.0.0.1:3132/api/sync/reconcile
+-> HTTP 500  (空响应体)
+next2 stderr tail:
+  table: 'inventory',
+  constraint: 'inventory_version_check',
+  routine: 'ExecConstraints'
+
+DB after constraint failure:
+SKU-0001|10|23
+SKU-0002|15|26
+1800
+6
+```
+
+→ 即使第 1 页的合法行已在事务中尝试写入，第二行触发 CHECK 约束后整个事务回滚，**DB 状态不变**（零写入成立）。信息项：数据库异常路径返回 HTTP 500 空体、非 TASK 定义的 JSON error envelope（TASK 仅规定 ERP 连不上/非 2xx 的 502 口径，不构成违约；见 §8 观察项）。
+
+**结论：对账失败零写入（无论是翻页 HTTP 失败还是写入期 DB 约束失败）均验证通过。**
+
+---
+
+## 7. MANIFEST、敏感信息、evidence 与自述一致性
+
+### 7.1 MANIFEST.sha256（main 与各分支）
+
+校验脚本（我自写，读取文件原始字节计算 sha256，不经过文本换行转换）：`verify_manifest.py`。
+
+main @ `adf79ba` 原始输出：
+
+```text
+manifest_bytes=7754 crlf_count=0 lf_count=81
+manifest_entries=81 ok=81 bad=0 missing_file=0
+tracked_count=82 tracked_not_in_manifest=1
+NOT_LISTED MANIFEST.sha256
+manifest_not_tracked=0
+```
+
+各分支 tip 分别校验：
+
+| 分支 @ SHA | 结果 |
+| --- | --- |
+| main @ adf79ba | 81 entries, ok=81, bad=0, missing_file=0 |
+| solution-ref @ 58cd203 | 81 entries, ok=81, bad=0, missing_file=0 |
+| alt-ref @ 0c94b93 | 81 entries, ok=81, bad=0, missing_file=0 |
+| evade-1 @ db5b484 | 81 entries, ok=81, bad=0, missing_file=0 |
+| evade-2 @ 5b0b233 | 81 entries, ok=81, bad=0, missing_file=0 |
+| evade-3 @ c12b2a5 | 81 entries, ok=81, bad=0, missing_file=0 |
+
+- MANIFEST 文件本身为 **LF（crlf_count=0）**，81 条全部逐字节匹配；82 个跟踪文件中只有 MANIFEST 自身未列入（常规做法）。
+- → 本次在最新 HEAD 上**不存在**之前 23c235d 的 MANIFEST 不一致问题；各分支按自身文件重算后均通过。
+
+### 7.2 敏感信息扫描（只报告命中文件:行号，不打印任何值）
+
+我自写 `scan_secrets.py` 扫描全部 82 个跟踪文件，规则命中数：
+
+```text
+RULE PGPASSWORD_literal: 0 hit(s)
+RULE conn_uri_with_password: 0 hit(s)
+RULE password_literal: 0 hit(s)
+RULE api_key_literal: 0 hit(s)
+RULE openai_sk: 0 hit(s)
+RULE github_pat: 0 hit(s)
+RULE aws_akid: 0 hit(s)
+RULE bearer_literal: 0 hit(s)
+RULE private_key_block: 0 hit(s)
+RULE db_password_env_assign_shell: 0 hit(s)
+RULE whsec_value: 10 hit(s)
+  SOURCES.md:12
+  erp-mock/app.mjs:12
+  evidence/evasion/evasion-1-signature-format-only_vitest.txt:75
+  evidence/pg_vitest_main.txt:377
+  evidence/v1-inmemory/1_baseline_vitest.txt:254
+  evidence/v1-inmemory/evasion/evasion-1-signature-format-only_vitest.txt:56
+  scripts/verify_db.mjs:15
+  server/config.ts:13
+  verifier/signature.test.ts:31
+  verifier/signature.test.ts:64
+```
+
+- 未发现数据库口令、带口令的连接串、API key、GitHub token、AWS key、Bearer token、私钥块被写入仓库。
+- 仅有 10 处 `whsec_...` 形式的 **WEBHOOK_SECRET** 命中；`SOURCES.md:11-13` 明确声明它是**本题虚构的合成值**（不代表真实凭证），`server/config.ts` 注释亦声明合成练习值；本文不打印其值。→ 按“无真实密钥/口令”判定通过，但需向买家如实说明仓库确实包含一个公开的合成 HMAC 默认值。
+
+### 7.3 evidence 与自述一致性
+
+| evidence 文件 | 自述 | 实测/核对 |
+| --- | --- | --- |
+| `evidence/pg_vitest_main.txt` | Tests 18 failed / 22 passed (40) | 实测一致（§4.1） |
+| `evidence/pg_vitest_solution.txt` | 40 passed | 实测一致 |
+| `evidence/pg_vitest_alt.txt` | 40 passed | 实测一致 |
+| `evidence/evasion/evasion-1_...txt` | 3 failed / 37 passed | 实测一致（s2 s3 s5） |
+| `evidence/evasion/evasion-2_...txt` | 2 failed / 38 passed | 实测一致（d4 db5） |
+| `evidence/evasion/evasion-3_...txt` | 2 failed / 38 passed | 实测一致（t3 db5） |
+| `evidence/pg_versions.txt` | node v24.22.3 / npm 10.9.4 / next 15.5.31 / react 19.0.0 / pg 8.16.3 / vitest 2.1.8 / typescript 5.7.2 / jsdom 26.0.0 / PostgreSQL 17.6 | 与本次环境及 `package.json` 一致 |
+| `evidence/pg_npm_ci.txt` | added 204 packages / audited 205 / 10 vulnerabilities | 实测输出一致 |
+| `evidence/pg_build_trace.txt` | 建库→迁移→seed 两次→npm ci→tsc→build→独立起服（4010/3120） | 输出结构与我方复现一致（含同样的 multiple lockfiles 警告）；SHA 头见下 |
+| `evidence/pg_db_verification.txt` | 串行/5 并发/同版本/全量对账（ledger_total=10） | 内容与我方独立复现方向一致；**头部记录的仍是旧 SHA**（见下） |
+| `evidence/pg_fresh_clone.txt` | fresh clone HEAD=`8ed529a0cd2206a21023f3c3f62bc3f0d9b43fdb`；两实现 40/40、evade 3/2/2 | 本次在最新 HEAD 重跑结果一致；但它自述的 fresh clone HEAD 不是当前 HEAD |
+| `evidence/pg_builds.txt` | main/solution/alt/evade 各 build 成功 | 我实跑 main、solution build rc=0；alt 仅 tsc rc=0 未单独 build |
+
+**evidence 头部 SHA 观察（非功能缺陷）**：`evidence/pg_*.txt` 的 `branches:` 行是 `main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5`，`recorded_at_utc=2026-12-30T15:56:16Z`；`evidence/pg_fresh_clone.txt` 记录 fresh clone HEAD=`8ed529a0…`。当前远端 tip 是 `adf79ba…` 等（见 §0）。我核对：
+
+```text
+git diff --stat 8ed529a0cd22 adf79ba0e9016cf3754ff4c67f1c9ab8d7fe257a
+ MANIFEST.sha256                                     | 136 ++++---
+ SELF-CHECK.md                                       | 173 ++++----
+ evidence/evasion/..._vitest.txt                     | 新增
+ evidence/pg_build_trace.txt / pg_builds.txt / pg_db_verification.txt / ... / pg_vitest_*.txt | 新增
+ 15 files changed, 1491 insertions(+), 170 deletions(-)
+```
+
+- 变更仅涉及 MANIFEST、SELF-CHECK 与 evidence 文件，**未触及** `app/ server/ web/ verifier/ scripts/ migrations/ erp-mock/` 任何代码；因此旧 SHA 头的 evidence 仍对应**代码完全相同**的版本，且我在当前 HEAD 重跑结果逐项一致。README/EVIDENCE 未把 evidence 头部 SHA 更新到最新 commit，属追溯标注轻微滞后，不影响技术结论。
+- `evidence/pg_db_verification.txt` 中 `ledger_total=10`（其运行 verify 脚本产生 4 条额外事件：serial 1 + concurrent 1 + set 1 + set2 stale 1）与我方复测路径不同（我用量身脚本后重置）；不影响结论。
+
+---
+
+## 8. 缺陷清单（含最小复现、实际/期望、严重度）
+
+### D1（中）交付物引用的“独立复核记录”文件不存在，证据链自述不成立
+
+- **位置**：`README.md:32`（目录结构列 `INDEPENDENT_REVIEW.md`）；`EVIDENCE.md:9`（“独立复核记录见 INDEPENDENT_REVIEW.md”）、`EVIDENCE.md:22`（“INDEPENDENT_REVIEW.md + evidence/pg_independent_review.txt”）、`EVIDENCE.md:53`；`SELF-CHECK.md:101-102`。
+- **最小复现**：
+
+  ```powershell
+  git ls-files | Select-String -Pattern 'INDEPENDENT|independent'
+  # 仅输出：evidence/v1-inmemory/8_independent_boot.txt
+  git cat-file -e origin/main:INDEPENDENT_REVIEW.md          # 报错（不存在）
+  git cat-file -e origin/main:evidence/pg_independent_review.txt   # 报错（不存在）
+  git log --all --oneline -- INDEPENDENT_REVIEW.md evidence/pg_independent_review.txt   # 空输出
+  ```
+
+  并对 `origin/main`、`solution-ref`、`alt-ref`、`evade-1`、`evade-2`、`evade-3` 逐一 `git ls-tree -r --name-only <ref>`，均无这两个文件。
+- **实际**：所引用的两份独立复核记录在仓库当前 HEAD 与全部六个分支、全部历史中都不存在；README 的目录树也与实际不符。`git ls-files` 共 82 个文件，清单中没有它们。
+- **期望**：README/EVIDENCE/SELF-CHECK 中被引用的独立复核记录应真实存在于仓库（并列入 MANIFEST），或不应将其表述为已交付的文件。
+- **影响**：买家 #6172 明确要求“标注独立复核记录”。当前仓库只能看到 EVIDENCE/SELF-CHECK 的**自述**，看不到被引用的记录本身，证据链在交付物内无法闭环；与 AC3 的“独立复核”要求相关（但**不构成冒充人类签字**，见 §9）。
+- **严重度**：中（交付证据链/文档一致性缺陷，不是代码功能缺陷）。修复：提交本次独立复核记录（及其脱敏证据文件）、更新三处引用与 MANIFEST，或删除不实引用。
+
+### D2（低—中）`verifier/run.sh` 吞掉测试失败退出码
+
+- **位置**：`verifier/run.sh:10-13`：
+
+  ```bash
+  set -uo pipefail
+  cd "$(dirname "$0")/.."
+  npx vitest run --reporter=verbose
+  echo "exit=$?"
+  ```
+
+- **最小复现**：main 基线（应为 18 failed / 22 passed），执行 `bash verifier/run.sh`，检查脚本进程的 `$?`。本机因 npm 与 node 分目录安装，原生 `npx` 无法定位 npm 前缀（`Cannot find module ...\node\bin\node_modules\npm\bin\npm-prefix.js`）；我在 PATH 前放置了**仅用于本次复核**的 `npx` shim（转发到 `node node_modules/vitest/vitest.mjs`，剥离字面量 `vitest` 参数）后成功运行。
+- **实际原始输出**：
+
+  ```text
+  Test Files  6 failed | 2 passed (8)
+        Tests  18 failed | 22 passed (40)
+  exit=1
+  RUNSH_ACTUAL_RC=0        # 我调用 bash verifier/run.sh 的进程退出码
+  WRAPPER_PROCESS_RC=0
+  ```
+
+- **期望**：测试失败时脚本进程退出码非 0（供 CI/自动化判分）；**实际**：脚本只打印 `exit=1` 但自身返回 0，因最后一条命令 `echo` 总是成功。
+- **影响**：任何以 `bash verifier/run.sh` 退出码作为“通过/失败”依据的自动化会误把 18 failed 判为通过。人工阅读输出可发现，但脚本接口有误导性。
+- **严重度**：低—中（判分工具链健壮性，不影响仓库内 vitest 本身正确性；也未影响本次手工复核）。修复：`npx vitest run --reporter=verbose; rc=$?; echo "exit=$rc"; exit $rc`。附注：本机原生 `npx` 不可用属**本复核环境**的 node/npm 分目录安装问题，不计入提交方缺陷。
+
+### 观察项（不构成 AC 违约，如实记录）
+
+- **O1（verifier 期望值部分自证）**：`verifier/helpers.ts:14-35` 直接 import `buildSeed()`（`scripts/dataset.mjs`），而 `scripts/seed.mjs`、`erp-mock/app.mjs` 同样使用该模块。于是 `p1`/`db6` 的 1800 行期望与 mock ERP/种子共享同一数据源，`db6` 的 SQL 比对是“同一来源的期望 vs 写入结果”。缓解事实：verifier 对关键样例有硬编码断言（`p1`：SKU-0001=10/v23、SKU-1800=16/v30；`r1`：SKU-0001=29/v8、SKU-0059=82/v9、SKU-1200=66/v4；`db3/db4` 有具体 qty/version 期望），且 TASK.md 公开了公式。**我的独立 SQL 用 `generate_series` 按 TASK 公式另行生成 1800 行，与 inventory 比对 diff=0**，所以本项未导致错误放行；但“期望值不由实现自证”（SELF-CHECK §3）这一说法对 1800 行全量比对只是部分成立。严重度：低（测试设计改进项）。
+- **O2（reconcile_runs / reconcile_items 从未写入）**：两次全量对账后 `SELECT count(*) FROM reconcile_runs` = 0；迁移 SQL 的注释描述这两个表用于“对账运行记录/断点续跑”，但实现未写它们。EVIDENCE.md §5 已如实披露“不声称已实现断点续跑或死信队列”，故不判违约，仅记录为未使用 schema。
+- **O3（DB 异常时对账返回 500 空体）**：我在约束破坏测试中观察到 `POST /api/sync/reconcile` 返回 HTTP 500 且响应体为空，next2 日志为 `inventory_version_check` 数据库异常。事务回滚正确（零写入），但 TASK 只规定了 `erp_unreachable`/`erp_error` 的 502 结构，未规定 DB 异常的错误码/JSON 结构；不判违约，建议后续统一错误响应。
+- **O4（evidence 头部 SHA 滞后）**：见 §7.3。代码未变、结果一致；建议以后刷新证据时同步更新头部 SHA（或注明“code commit”）。
+- **O5（依赖漏洞提示）**：`npm ci` 输出 `10 vulnerabilities (4 moderate, 3 high, 3 critical)`；`npm audit` 未展开。属依赖树安全提示，不是 #6172 验收项。
+- **O6（文档小瑕疵）**：`TASK.md` 标题写“四缺陷”，正文列 D1–D4 另加 F1，README 称“五处缺陷”；`EVIDENCE.md` §1 AC3 列表写“d1–d4，含 3 并发”（实际 d2 为 3 并发、db4 为 5 并发，字面不算错）。纯文本小瑕疵。
+
+---
+
+## 9. AI 复核 vs 人类工程师签字（AC3 边界）
+
+- 全仓库检索未发现任何具名人类工程师的复核签字、签名或“已由人类工程师复核”的表述；`SELF-CHECK.md:101-102`、`EVIDENCE.md:9,53` 明确写明独立复核由 **AI 子代理**完成、**非人类工程师签字**，并说明“如买家要求具名人类工程师签字，仍需真人完成”。**未发现把 AI 复核冒充人类工程师签字的情况。**
+- 但 **AC3 要求的“具名人类工程师独立设计复核并签字”在本仓库仍缺失**：仓库没有真人签字；EVIDENCE 自述亦承认。本次 AI 独立复核（本文件）同样 **不是人类工程师签字**，只能作为 AI 复核证据，不能替代真人复核。
+- 另外，**D1** 所指的“AI 独立复核记录”在 HEAD 上本身也不存在，因此当前可交付物中连 AI 复核记录也只见于自述；本文件正是对该缺口的独立复核记录，建议由交付方将其（或其脱敏版）作为 `INDEPENDENT_REVIEW.md` / `evidence/pg_independent_review.txt` 纳入仓库后再复核 MANIFEST。
+
+---
+
+## 10. 结论
+
+| 维度 | 结论 |
+| --- | --- |
+| 1. 匿名克隆、分支与 V1 历史保留 | **符合**（匿名 HTTPS 在 HTTP/1.1 下成功；6 分支齐全；`bb87e091a7` 可达且为 `origin/main` 祖先） |
+| 2. `npm ci`、README/TASK 技术自述 | **符合**（npm ci rc=0；40 例/8 文件、分支模型、计数口径均一致；D1 文档缺失除外） |
+| 3. 独立库迁移（两次）与 seed（两次 + --reset） | **符合**（3/1200/6/2；1800 ERP 行；8 历史尝试；幂等） |
+| 4. 判分账：main 18F/22P、solution 40/40、alt 40/40、evade 3/2/2 | **符合**（补丁路径与分支 tip 双重复核逐例一致） |
+| 5. tsc / next build（main、solution） | **符合**（rc 均为 0；alt tsc rc=0，本次未单独跑 alt build） |
+| 6. 数据库实测：串行/10 并发重复一行 ledger、同版本覆盖/stale、全量对账 diff=0、二次对账 | **符合**（全部独立实测通过；另通过跨进程、不同 event_id 并发、错误签名不占位等追加测试） |
+| 7. 对账中途失败零写入（HTTP 500 页错误 + DB CHECK 约束错误） | **符合**（两种失败路径均保持 DB 完全不变） |
+| 8. MANIFEST 与敏感信息 | **符合**（main 与各分支 81/81 LF 原始字节通过；无真实口令/API key；仅 10 处已声明的合成 `whsec_` 值） |
+| 9. 交付自述/证据链完整性 | **不符合**（D1 引用的独立复核文件不存在；D2 `run.sh` 吞掉失败退出码） |
+| 10. AC3 人类工程师具名签字 | **仍缺失**（仓库如实标注 AI 复核、未冒充真人；本次也是 AI 复核，非真人签字） |
+
+### 最终判定
+
+- **技术实现（PostgreSQL 返修 + 判分 + 数据库实测）：符合**；未发现会破坏买家 #6172 点名的四项数据库行为或 40 例判分的功能性缺陷。
+- **交付物整体（截至 HEAD `adf79ba0e9016cf3754ff4c67f1c9ab8d7fe257a`）：不符合** —— 自述/README/EVIDENCE/SELF-CHECK 引用的 `INDEPENDENT_REVIEW.md` 与 `evidence/pg_independent_review.txt` 在仓库中不存在（D1），且 `verifier/run.sh` 退出码语义错误（D2）。**暂不建议按当前 HEAD 原样放行。**
+- **放行条件**：① 将真实存在的独立复核记录与证据文件纳入仓库（或修正不实引用），更新 `MANIFEST.sha256` 并复验 81/81；② 修正 `verifier/run.sh` 以透传 vitest 退出码（低风险、可选但建议）；③ 如买家要求具名人类工程师签字，另行安排真人复核——AI 复核不替代。
+
+---
+
+## 附：本次复核关键命令清单（均可复现；口令不出现）
+
+```powershell
+# 0) 工作区
+New-Item -ItemType Directory -Force -Path '<workspace>\.workbuddy\tmp'
+git clone https://github.com/vivo21/p19074-nextjs-erp-integration.git <review_clone>
+#   首次失败（schannel）；重试：
+git -c http.version=HTTP/1.1 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20 clone https://github.com/vivo21/p19074-nextjs-erp-integration.git <dir>
+
+# 1) 历史
+git remote -v; git rev-parse HEAD; git branch -a -vv; git ls-remote --heads origin
+git cat-file -t bb87e091a7; git merge-base --is-ancestor bb87e091a7 origin/main
+git log --oneline --all | Select-String bb87e09
+
+# 2) 依赖
+$env:PATH = "D:\Software\DSH\resources\runtime\primary-runtime\dependencies\node\bin;$env:PATH"
+node <workspace>\tools\npm\bin\npm-cli.js ci
+
+# 3) 独立库（每个 PowerShell 进程先 source 环境脚本）
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+. <workspace>\scripts\pg5433-env.ps1 | Out-Null
+$env:PGDATABASE='stockbridge_review_19074'
+& 'D:\pgsql\pgsql\bin\psql.exe' -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS stockbridge_review_19074" -c "CREATE DATABASE stockbridge_review_19074"
+& 'D:\pgsql\pgsql\bin\psql.exe' -v ON_ERROR_STOP=1 -f migrations/001_sync.sql
+& 'D:\pgsql\pgsql\bin\psql.exe' -v ON_ERROR_STOP=1 -f migrations/001_sync.sql
+node scripts/seed.mjs; node scripts/seed.mjs; node scripts/seed.mjs --reset
+
+# 4) 判分与构建
+node node_modules/vitest/vitest.mjs run --reporter=verbose
+node node_modules/typescript/bin/tsc --noEmit
+node node_modules/next/dist/bin/next build
+git apply solution/fix.patch
+git checkout -- app server web; git apply alt/fix.patch
+git checkout -- app server web; git apply solution/fix.patch; git apply evidence/evasion/evasion-1-signature-format-only.patch
+git checkout -- app server web; git apply solution/fix.patch; git apply evidence/evasion/evasion-2-set-no-dedup.patch
+git checkout -- app server web; git apply solution/fix.patch; git apply evidence/evasion/evasion-3-equal-version-applied.patch
+# 真实分支 tip
+git checkout --detach origin/solution-ref  # 及 alt-ref/evade-1/evade-2/evade-3，逐一 vitest，随后 git checkout main
+
+# 5/6) 独立起服与 DB 实测
+git checkout -- app server web; git apply solution/fix.patch
+node node_modules/next/dist/bin/next build
+node scripts/seed.mjs --reset
+node scripts/mock_erp.mjs --port 4031                    # PID 22840
+node node_modules/next/dist/bin/next start -p 3131      # PID 17632, ERP_BASE_URL=http://127.0.0.1:4031
+node <tmp>\p19074_review_logs\review_db_checks.mjs       # 串行 / 10 并发 / set 重放 / 并发丢更新
+node scripts/seed.mjs --reset
+node <tmp>\p19074_review_logs\review_reconcile.mjs       # 对账 / 独立 ERP 拉取 / SQL unnest / 二次对账
+node <tmp>\p19074_review_logs\flaky_erp.mjs 4032 page500 <log>
+node node_modules/next/dist/bin/next start -p 3132      # PID 24108, ERP_BASE_URL=http://127.0.0.1:4032
+curl.exe -s -X POST -w "\nHTTP_STATUS=%{http_code}\n" http://127.0.0.1:3132/api/sync/reconcile
+# constraint 模式重复一次
+node <tmp>\p19074_review_logs\review_multiprocess.mjs    # 双进程并发 + 坏签名重试
+Stop-Process -Id 22840,17632,23296,24108 -Force
+# 停服后核对端口 3131/3132/4031/4032 均无监听
+
+# 7) MANIFEST / 敏感信息
+python <tmp>\p19074_review_logs\verify_manifest.py <repo>
+python <tmp>\p19074_review_logs\scan_secrets.py <repo>
+# run.sh 退出码复现（shim 仅用于绕过本机 npx 环境问题）
+bash <tmp>\p19074_review_logs\run_with_shim.sh
+```
+
+**本记录所有结论以本次独立命令的原始输出为准；未采纳提交方 `EVIDENCE.md` / `SELF-CHECK.md` 的结论作为事实，仅将它们作为被核对的自述。**
+
+**再次声明：本文件由 AI 独立子代理生成，是 AI 独立复核记录，非人类工程师签字。**
