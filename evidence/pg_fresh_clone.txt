@@ -1,0 +1,58 @@
+p19074 V2 PostgreSQL rework evidence
+recorded_at_utc=2026-12-30T15:56:16Z
+branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
+
+fresh clone (git clone <repo> --branch main), HEAD=8ed529a0cd2206a21023f3c3f62bc3f0d9b43fdb
+commands: npm ci; npx vitest run (main); git apply solution/fix.patch; npx vitest run; tsc --noEmit; next build; git checkout -- app server web; git apply alt/fix.patch; npx vitest run; next build; git checkout -- app server web; git apply solution/fix.patch + evasion-N.patch; npx vitest run (N=1,2,3)
+
+== main ==
+ FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db3 串行重复事件：两次同 event_id 只有一行 ledger，库存只入账一次
+ FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db4 并发重复事件（5 并发同 event_id）：恰好一行 ledger，恰好一次 a
+ FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db5 同版本不重复入账：同 event_id 重放 duplicate；同版本不同 ev
+ FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db6 全量对账差异为零：3 页 1800 行全部应用，SQL 逐 SKU 比对 diff
+ FAIL  verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d1 同一 stock_delta 先后推两次：第二次 duplicate，库存只加一次
+ FAIL  verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d2 同一事件并发三次：恰好一次 applied，库存只加一次，台账仅 1 行
+ FAIL  verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较
+ FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t1 旧版本快照 → stale，库存不动（SKU-0001 当前 v8，推 v3）
+ FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
+ FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t4 乱序到达（先 v9 后 v7）：终态保持 v9
+ FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p1 三页 1800 行全部应用：报表口径正确，ERP 新 sku 入库，差
+ FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p2 对账报表列出 missing：在库但 ERP 台账没有的 sku 只上
+ FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p3 第二次对账（ERP 未变）：0 applied / 1800 stal
+ FAIL  verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存
+ Test Files  6 failed | 2 passed (8)
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+      Tests  18 failed | 22 passed (40)
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s4 签名格式伪造（换前缀 / 截断）→ 401
+ FAIL  verifier/web.test.tsx > 同步台页面 > f3 报表必须列出 missing：缺失数量与 sku 都在页面上
+
+== solution ==
+ Test Files  8 passed (8)
+      Tests  40 passed (40)
+
+== alt ==
+ Test Files  8 passed (8)
+      Tests  40 passed (40)
+
+== evade-1 ==
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s2 错误密钥签名 → 401 invalid_signature，库存不变
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s3 签名后偷改 body（qty 变化）→ 401，库存不变
+ FAIL  verifier/signature.test.ts > HMAC 签名（拦伪造推送） > s5 验签在幂等之前：签名失败不留台账副作用，之后正确签名可正常入账
+ Test Files  1 failed | 7 passed (8)
+      Tests  3 failed | 37 passed (40)
+
+== evade-2 ==
+ FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db5 同版本不重复入账：同 event_id 重放 duplicate；同版本不同 ev
+ FAIL  verifier/idempotency.test.ts > event_id 幂等（PostgreSQL 唯一台账，拦重复入账） > d4 stock_set 同 event_id 重放：duplicate 优先于版本比较
+ Test Files  2 failed | 6 passed (8)
+      Tests  2 failed | 38 passed (40)
+
+== evade-3 ==
+ FAIL  verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db5 同版本不重复入账：同 event_id 重放 duplicate；同版本不同 ev
+ FAIL  verifier/ordering.test.ts > 快照版本乱序（拦库存回退） > t3 同版本快照（重传）→ stale，不改库存
+ Test Files  2 failed | 6 passed (8)
+      Tests  2 failed | 38 passed (40)
+
+== builds (rc) ==
+fresh solution tsc rc=0; fresh solution next build rc=0; fresh alt next build rc=0
