@@ -1,0 +1,18 @@
+p19074 V3 evidence versions and tested code commits
+recorded_at_utc=2026-12-30T11:29:30Z
+node=v22.23.4
+npm=10.9.9
+postgres=PostgreSQL 17.6 on x86_64-windows, compiled by msvc-19.44.35213, 64-bit
+next=15.5.31
+react=19.0.0
+pg=8.16.3
+vitest=2.1.8
+typescript=5.7.2
+
+code_commits:
+main=8733aa3ca9f58afd39f32661a016a4c15705a795
+solution-ref=e468076b66bcec4ab9beeb154de2f10fa3f4b719
+alt-ref=e1cc09bd54fc2db1d8878d65af154e14d9ce91b3
+evade-1=1491908f1ad42ff93646d7b41b2a8dd6ab3b6b18
+evade-2=9e129b539c9d8193867d4a2bb121c4114bc78330
+evade-3=254a66a3eeb296f2e763e70dc6778af3d7e39d31

@@ -1,71 +1,93 @@
-# 验收标准 ↔ 证据对照（19074 · V2 PostgreSQL 返修）
+# 验收标准 ↔ 证据对照（19074 · V3，响应订单消息 #6484）
 
 ## 一、工单 AC 对照
 
 | # | 验收标准（工单原文） | 对应证据 |
 | --- | --- | --- |
-| 1 | 一道完整的「Next.js 全栈·接口联调」题：任务说明、初始 workspace、参考解、verifier 齐全 | `TASK.md`（题面+协议+判分口径）；`TRAJECTORY.md`（3 轮轨迹）；`main`（初始 workspace，D1–D4/F1 在位，PostgreSQL 17.6 数据层）；`solution-ref` + `solution/fix.patch`（参考解）；`alt-ref` + `alt/fix.patch`（第二正确实现）；`migrations/001_sync.sql`、`scripts/seed.mjs`、`scripts/mock_erp.mjs`；`verifier/`（8 文件 40 例 + `run.sh`） |
-| 2 | 环境能独立启动并稳定复现 | `evidence/pg_build_trace.txt`：DROP/CREATE DATABASE → `psql -f migrations/001_sync.sql` → `node scripts/seed.mjs` 两次幂等（3/1200/6/1800）→ 全新 clone `npm ci` exit 0 → `tsc --noEmit` → `next build` exit 0 → `scripts/mock_erp.mjs --port 4010` + `next start -p 3120` 两进程就绪（health rows=1800，inventory total=1200）；`evidence/pg_versions.txt`（Node v24.22.3 / npm 10.9.4 / pg 8.16.3 / Next 15.5.31 / React 19.0.0 / vitest 2.1.8 / PostgreSQL 17.6）；`evidence/pg_fresh_clone.txt`（全新 clone 复现全部判分账与构建） |
-| 3 | verifier 由工程师独立设计复核，覆盖功能与回归，含正确性检查，适用时含性能/交互 | 契约 6（c1–c6）+ 回归 5（r1–r5）+ 签名 5（s1–s5）+ 幂等 4（d1–d4，含 3 并发）+ 乱序 4（t1–t4）+ 对账 5（p1–p5，进程内真 HTTP mock ERP，含第 2 页 500 的整轮作废）+ 前端 5（f1–f5，jsdom）+ **数据库实测 6（db1–db6，真 PostgreSQL）**；设计口径见 `TASK.md §4`。独立复核记录见 `INDEPENDENT_REVIEW.md`（AI 子代理独立复现；**非人类工程师签字**，未冒充真人） |
-| 4 | 不完整实现与规避测试不通过；不同正确实现均通过 | `solution-ref`=40/40（`evidence/pg_vitest_solution.txt`）；`alt-ref`=40/40（`evidence/pg_vitest_alt.txt`，Web Crypto 验签 + `SELECT ... FOR UPDATE` 行锁后比较 + do/while 翻页）；`evade-1/2/3` 分别 3 failed/37 passed、2/38、2/38，精确命中 s2·s3·s5 / d4·db5 / t3·db5（`evidence/evasion/evasion-*_vitest.txt` + 对应弱化补丁）；补丁路径在全新 clone 上复验一致（`evidence/pg_fresh_clone.txt`） |
-| 5 | 附来源与授权说明 | `SOURCES.md`（构建来源、合成数据 SEED=20261223、虚构凭证声明、pg/Next/React/vitest 等许可证表、无真实数据、MIT 授权覆盖训练与改写） |
+| 1 | 一道完整的「Next.js 全栈·接口联调」题：任务说明、初始 workspace、参考解、verifier 齐全 | `TASK.md`（题面+签名时间窗/断点/死信/差异表协议+判分口径）；`TRAJECTORY.md`（3 轮轨迹，V3 为 55 例）；`main`（初始 workspace，D1–D4/F1 在位，PostgreSQL 17.6）；`solution-ref` + `solution/fix.patch`；`alt-ref` + `alt/fix.patch`；`migrations/001_sync.sql`、`scripts/seed.mjs`、`scripts/mock_erp.mjs`；`verifier/`（8 文件 55 例 + `run.sh`） |
+| 2 | 环境能独立启动并稳定复现 | `evidence/v3_versions.txt`（Node 22.23.4 / npm 10.9.9 / PostgreSQL 17.6 / pg 8.16.3 / Next 15.5.31 / React 19.0.0）；`evidence/v3_fresh_clone.txt`（干净检出先 `npm ci` 再 `seed`，跑出判分账）；`evidence/v3_db_verification.txt`（独立起服 + SQL）；`evidence/v3_builds.txt`（六分支 tsc/build 全部 exit 0） |
+| 3 | verifier 由工程师独立设计复核，覆盖功能与回归，含正确性检查，适用时含性能/交互 | 55 例覆盖契约/回归/签名窗口/幂等/乱序/对账断点/死信/差异表/前端，见 `evidence/v3_vitest_solution.txt` 与 `evidence/v3_targeted_reconcile.txt`。**AC3 的真人工程师独立设计复核记录尚未完成**：`INDEPENDENT_REVIEW.md` 仅是 V2 的 AI 子代理历史复核，不是实际工程师，不能作为本项完成证据。V3 所需角色/日期/受审提交/范围/发现/结论须由实际工程师在最终候选提交上填写；本轮未伪造，见 §三 |
+| 4 | 不完整实现与规避测试不通过；不同正确实现均通过 | solution-ref **55/55**，alt-ref **55/55**；evade-1 **4F/51P**（s2/s3/s5/s12）、evade-2 **2F/53P**（d4/db5）、evade-3 **2F/53P**（t3/db5）；见 `evidence/v3_vitest_*.txt`、`evidence/v3_evasion_*.txt` 与 `evidence/evasion/*.patch` |
+| 5 | 附来源与授权说明 | `SOURCES.md`（合成数据 SEED=20261223、依赖许可证、无真实数据、授权覆盖训练/改写） |
 
-## 二、买家订单消息 #6172 逐条对照
+## 二、买家消息 #6484 逐条落实
 
 | 买家要求（原文要点） | 落实与证据 |
 | --- | --- |
-| `server/inventory.ts` 是进程内库存与日志，和签约 PostgreSQL 17.6、stockbridge、001_sync.sql、可复现 seed 有差异 | 已核实属实（V1 `bb87e091a7` 的 `server/inventory.ts` 是 `Map`/数组）；平台 `confirmed_contract=null`、线程只有 #6172，该变更**未经本单确认**。V2 已改为真实 PostgreSQL 17.6 库 `stockbridge`（pg 8 连接池），`server/inventory.ts` 全部读写 `inventory`/`ledger` 表 |
-| 请补对应迁移、灌数与构建轨迹 | `migrations/001_sync.sql`（5 表 + `ledger.event_id` 唯一索引，可重复执行）；`scripts/seed.mjs`（固定 SEED=20261223：3 供应商、1,200 在库 SKU、1,800 ERP 行、8 条历史事件尝试 → 6 行台账 + 2 条重复被吞 + 2 条 stale）；`scripts/dataset.mjs`；构建轨迹 `evidence/pg_build_trace.txt`（建库→迁移→灌数→npm ci→tsc→build→独立起服） |
-| 提供串行及并发重复事件只有一行 ledger 的数据库实测 | 串行：`verifier/db.test.ts db3`（两次同 event_id → applied+duplicate，`ledger` 1 行，SKU-0014 83/v10）；并发：`db4`（5 并发同 event_id → 1 applied + 4 duplicate，`ledger` 1 行，SKU-0015 14/v8）；独立起服实测 `evidence/pg_db_verification.txt` 第 1、2 节（响应体 + SQL 计数原始输出） |
-| 同版本不重复入账 | `t3`（等版本 stock_set → stale，qty 29/v8 不动）；`db5`（同 event_id 重放 → duplicate 且台账 1 行；同版本不同 event_id → stale，库存保持 321/v12 未被 999 覆盖）；`evidence/pg_db_verification.txt` 第 3 节 |
-| 全量对账差异为零 | `p1`（3 页 1800 行全应用，diff=0，SKU-0001=10/v23、SKU-1800=16/v30）；`p3`（第二次 0 applied / 1800 stale / diff=0）；`db6`（SQL `unnest` 逐 SKU 比对 ERP 1,800 行：`diff_rows=0`、`local_only_rows=0`）；`evidence/pg_db_verification.txt` 第 4 节（`sql_diff_rows=0`、`sql_local_only_rows=0`、inventory_count=1800） |
-| 标注独立复核记录 | `INDEPENDENT_REVIEW.md` + `evidence/pg_independent_review.txt`：独立子代理在全新 clone 上自行迁移/灌数/构建/跑测/跑自建 SQL 与并发实验（含 10 并发同 event_id、跨进程并发、自建 flaky ERP）；第 1 轮发现 D1（复核记录未提交）与 D2（`run.sh` 吞退出码）后由提交方修复，第 2 轮复验 **D1/D2 已关闭、db6 新公式 oracle 通过、40 例回归全过，结论“符合，可以放行”**（针对 main `3182875…` 与各分支 tip）。明确标注为 **AI 独立复核，非人类工程师签字** |
+| ① 干净检出照 README 先灌数会找不到 pg（ERR_MODULE_NOT_FOUND）；把 `npm ci` 放在 `seed` 前，并同步所有入口、复验步骤和清单 | 已改正并统一为 **建库 → 迁移 → `npm ci` → `seed` → 构建 → 判分**：`README.md`、`TASK.md`、`TRAJECTORY.md`、`SELF-CHECK.md`、`verifier/run.sh` 头部、`scripts/verify_db.mjs` 头部全部同步；干净 clone 复验 `evidence/v3_fresh_clone.txt`。仓库仍不含口令 |
+| ② 中标方案列了 5 分钟时间窗、断点续跑、差异表和失败重试死信；补题面、两套实现和判分用例，含窗口内外、第二页中断后恢复不重复入账、耗尽重试后留档及再处理；若已确认缩减范围请给位置 | 已按约定补齐，未主张任何缩减范围确认（平台 `confirmed_contract=null`、本轮之前线程无此确认）。题面 `TASK.md §2.1/§2.3/§2.5` 与 `TRAJECTORY.md` 第 1/3 轮写清协议；solution-ref 与 alt-ref 均实现：时间戳参与 HMAC 与 ±300 秒窗口；逐页 `reconcile_items(pending)` + `cursor` 事务落库；第 2 页中断后从 `o600` 恢复；3 次失败 `dead_letter` 留档、普通 POST 409、`requeue` 再处理；`reconcile_items` 真实写入 `match/qty/version/qty_version/missing` 并随报表返回。证据：`verifier/signature.test.ts` s1–s12（s6/s7 窗口内，s8/s9 窗口外，s10–s12 头/时间戳篡改）、`verifier/reconcile.test.ts` p5–p10、`verifier/db.test.ts` db7、`evidence/v3_targeted_reconcile.txt`、`evidence/v3_vitest_solution.txt`、`evidence/v3_vitest_alt.txt`、`evidence/v3_db_verification.txt` |
+| ③ 现有独立审查为 AI，AC3 要工程师实际独立设计复核记录，含角色、日期、受审提交、范围、发现和结论，可脱敏 | **尚未完成，属人工复核阻塞。** `INDEPENDENT_REVIEW.md` 已明确标注是 V2 的 AI 子代理历史记录、非人类签字；V3 没有实际工程师复核记录，不能填写虚构角色/日期/结论。候选提交与复验范围见本文件、`README.md` 和任务交接文件；需真人工程师在最终固定提交上完成独立复核后补记录 |
 
-## 二-B、复核对象与分支 commit（最终 SHA 以平台回复 / `git ls-remote` 为准）
+## 三、AC3 工程师复核状态（不得混淆）
 
-| 分支 | 第 2 轮复核时的 tip | 说明 |
+- 现有 `INDEPENDENT_REVIEW.md` 是 V2（40 例）的 AI 子代理两轮复核历史，
+  **不是工程师，不是本轮 V3 的 AC3 证据**。
+- 本轮对 V3 的判分、边界、构建与数据库行为由 AI 执行程序化检查并给出原始输出，
+  但 AC3 明确要求「工程师实际独立设计复核记录」。这不等于 AI 自审，也不能由
+  实现方代签；角色、日期、受审提交、范围、发现、结论必须由实际独立工程师填写。
+- 当前结论：**AC3 未满足，needs_user**；缺真实独立工程师复核。除此之外，
+  #6484 的 ①② 已落实并推送，平台仍为 V1（2878）、未发起正式返工。
+
+## 四、V3 判分账（原始输出索引）
+
+| 场景 | 实测结果 | 文件 |
 | --- | --- | --- |
-| main | `3182875bd9dfb47a1d9a4a208af46a3a5b358eec` | 初始 workspace（PG 版）+ 迁移/灌数/40 例 verifier + 证据 + 独立复核记录；V1 `bb87e091a7` 仍是祖先 |
-| solution-ref | `6c7107f85fcab6513f560d274a4a8480369162aa` | 参考解（40/40，`run.sh` rc=0），条件 upsert `WHERE inventory.version < EXCLUDED.version` |
-| alt-ref | `6efaecee10bc4878268138552cae74ee4fd2d7df` | 第二正确实现（40/40），Web Crypto 验签 + `SELECT ... FOR UPDATE` 行锁后比较 |
-| evade-1 | `a5090b9111de9633a0a8c35c584bc2e996a52312` | 只查签名格式不重算（3F/37P：s2 s3 s5） |
-| evade-2 | `4ef2065140d7f2d9f171d8b8a33f5fb9c9a0f027` | stock_set 不设幂等（2F/38P：d4 db5） |
-| evade-3 | `ca40f7e98841ebe682ff36a4830f6ab961cdebad` | 等版本也应用（2F/38P：t3 db5） |
+| main（初始 workspace） | **31 failed / 24 passed (55)**，退出码 1 | `evidence/v3_vitest_main.txt` |
+| solution-ref（参考解） | **55 passed (55)**，退出码 0 | `evidence/v3_vitest_solution.txt` |
+| alt-ref（第二正确实现） | **55 passed (55)**，退出码 0 | `evidence/v3_vitest_alt.txt` |
+| evade-1（只查签名格式/不重算 HMAC） | **4 failed / 51 passed**：s2/s3/s5/s12，退出码 1 | `evidence/v3_evasion_1.txt` |
+| evade-2（stock_set 不设 event_id 幂等） | **2 failed / 53 passed**：d4/db5，退出码 1 | `evidence/v3_evasion_2.txt` |
+| evade-3（等版本也应用） | **2 failed / 53 passed**：t3/db5，退出码 1 | `evidence/v3_evasion_3.txt` |
+| 针对性窗口/断点/死信/差异表 | signature 12/12、reconcile 10/10，退出码 0 | `evidence/v3_targeted_reconcile.txt` |
+| 六分支类型检查/构建 | `tsc --noEmit` exit 0、`next build` exit 0（main/solution/alt/evade-1/2/3） | `evidence/v3_builds.txt` |
+| 独立起服 + 数据库实测 | 串行/5 并发重复各 ledger 1 行；同版本 stale；全量对账 diff=0、SQL diff=0/local_only=0 | `evidence/v3_db_verification.txt` |
+| 干净 clone 复验 | 先 `npm ci` 再 seed，main 31F/24P、solution/alt 各 55P、evade 4F/2F/2F | `evidence/v3_fresh_clone.txt` |
 
-第 2 轮复核针对上述 main `3182875…` 与分支 tip；此后仅在分支上追加**文档/证据/清单/分支 MANIFEST**
-提交（运行时代码、verifier、迁移、seed、mock ERP 零改动，复核方已用
-`git diff --stat ... -- app server scripts migrations web erp-mock solution alt` 为空确认）。
-最终推送 tip 由平台回复消息与 `git ls-remote` 给出，代码语义与复核对象一致。
+**实测代码提交**（最终分支 tip 在其后只追加本文档/证据/清单，见订单回复与 `git ls-remote`）：
 
-## 三、判分账（原始输出索引）
+- main `8733aa3ca9f58afd39f32661a016a4c15705a795`
+- solution-ref `e468076b66bcec4ab9beeb154de2f10fa3f4b719`
+- alt-ref `e1cc09bd54fc2db1d8878d65af154e14d9ce91b3`
+- evade-1 `1491908f1ad42ff93646d7b41b2a8dd6ab3b6b18`
+- evade-2 `9e129b539c9d8193867d4a2bb121c4114bc78330`
+- evade-3 `254a66a3eeb296f2e763e70dc6778af3d7e39d31`
 
-| 场景 | 期望 | 文件 |
-| --- | --- | --- |
-| main（初始 workspace，PG） | 18 failed / 22 passed (40)，挂 s2/s3/s4+d1/d2/d4+t1/t3/t4+p1/p2/p3/p5+f3+db3/db4/db5/db6 | `evidence/pg_vitest_main.txt` |
-| solution-ref（PG 参考解） | 40 passed | `evidence/pg_vitest_solution.txt` |
-| alt-ref（PG 第二实现） | 40 passed | `evidence/pg_vitest_alt.txt` |
-| evade-1（只查签名格式不重算） | 3 failed / 37 passed，挂 s2 s3 s5 | `evidence/evasion/evasion-1-signature-format-only_vitest.txt` |
-| evade-2（stock_set 不设幂等） | 2 failed / 38 passed，挂 d4 db5 | `evidence/evasion/evasion-2-set-no-dedup_vitest.txt` |
-| evade-3（等版本也应用） | 2 failed / 38 passed，挂 t3 db5 | `evidence/evasion/evasion-3-equal-version-applied_vitest.txt` |
-| 全新 clone（main→两实现→三 evade→构建） | 与分支判分账一致 | `evidence/pg_fresh_clone.txt`、`evidence/pg_npm_ci.txt` |
-| 数据库实测（独立起服 + SQL） | 串行/并发重复各 1 行 ledger；同版本不入账；全量对账 diff=0 | `evidence/pg_db_verification.txt` |
-| 各分支构建 | tsc exit 0，next build exit 0 | `evidence/pg_builds.txt`、`evidence/pg_build_trace.txt` |
-| verifier/run.sh 退出码 | main rc=1（18F/22P）；solution/alt rc=0（40/40）；evade rc 均为 1 | `evidence/pg_build_trace.txt` §9、`evidence/pg_fresh_clone.txt` |
-| 独立复核两轮 | 第 1 轮发现 D1/D2 → 修复 → 第 2 轮 D1/D2 关闭，结论“符合，可以放行” | `INDEPENDENT_REVIEW.md`、`evidence/pg_independent_review.txt` |
+## 五、V3 关键行为实测点
 
-## 四、判定要点（为什么这套 verifier 拦得住）
+- **时间窗**（`verifier/signature.test.ts`）：s6 过去 60 秒、s7 未来 60 秒均 200；
+  s8 过去 301 秒、s9 未来 301 秒均 401 `timestamp_out_of_window` 且库存不变
+  且不写 ledger；s10 缺时间戳、s11 非整数时间戳、s12 改时间戳沿用旧签名分别
+  401；s2/s3/s4 错密钥、篡改 body、格式伪造均 401；s5 证明验签失败不占幂等位。
+- **第二页中断**（p6/p7）：第 2 页 500 → 502，run 为 `failed/attempts=1/pages=1/
+  rows=600/cursor=o600`，`reconcile_items` 600 条 `pending`，库存仍 1,200 行且
+  SKU-0001=29/v8；再次 POST 从 `cursor=o600` 继续，mock ERP 命中序列为
+  `start,o600,o600,o1200`（首页只成功拉一次），终态 3 页/1800 行/1800 applied/
+  diff=0，1800 条 `match` 且 distinct sku=1800、库存 1800 行。
+- **耗尽重试与再处理**（p8/p9）：连续 3 次失败 → `dead_letter/attempts=3/
+  pages=1/rows=600/cursor=o600/last_error 非空/dead_lettered_at 非空`，
+  仍保留 600 条 pending，库存 1200；普通 POST 返回 409
+  `reconcile_dead_letter` 且不再请求 ERP；`{action:"requeue",run_id}` 复用同一
+  run，`requeue_count=1`、最终 `done` 且 1800 条 match、`dead_lettered_at` 保留、
+  仅 1 个 run、库存 1800。
+- **差异表**（p10/db7）：构造 `version/qty/missing` 三类后，`reconcile_items`
+  逐 SKU 写入 `SKU-0001 version`、`SKU-0002 qty`、`SKU-9001 missing`；
+  报表 `diff=2/missing=["SKU-9001"]`，总 1801 行/1798 match，库存 1801 行；
+  db7 正常全量后 `reconcile_runs` 1 行 done、`reconcile_items` 1800 条 match、
+  `cursor=null`。
+- **数据库幂等/全量**（`evidence/v3_db_verification.txt`）：独立起服 solution-ref，
+  串行两次 applied→duplicate，ledger 1 行，SKU-0014=83/v10；5 并发 1 applied+4
+  duplicate，ledger 1 行，SKU-0015=14/v8；同 event_id 重放 duplicate，同版本
+  新 event_id stale；全量对账 `pages=3/rows=1800/applied=1800/diff=0`，
+  SQL `diff=0/local_only=0/inventory_count=1800`。
 
-- **验签失败的副作用**：s5 专拦「先记 event_id 再验签」的排序型假修复——验签失败若占用幂等位，之后合法重推会被吞成 duplicate。
-- **duplicate 与 stale 的语义分离**：d4 / db5 用同 event_id 的 stock_set 重放，把「已处理过」与「旧快照」分开——只靠版本比较冒充幂等（evade-2）过不了。
-- **等版本重传**：t3 / db5 把 `<=` 写成 `<` 的方向错误（evade-3）当场露馅。
-- **数据库级并发**：d2 / db4 用 `Promise.all` 并发同 event_id，靠 `ledger.event_id` 唯一索引 + 事务内 `INSERT ... ON CONFLICT DO NOTHING` 只放行一个事务；`ledger` 行数直接 SQL 断言。
-- **对账原子性**：p4 在第一页就断的路径上验证库存不被改动；p5 用第 1 页成功、第 2 页 500 的 mock 拦截「边翻页边写入」的半本同步，要求 502 且第 1 页数据也不得落库；p3 / db6 的二次对账与 SQL 逐 SKU 比对依赖 `<=`/`<` 语义与全量落库。
+## 六、与竞标原文的对照（V3）
 
-## 五、与竞标原文的差异/边界（如实披露）
-
-- 买家 #6172 已认可 V1 的「34 项 + 双解 + 三类 evade」，本轮在其上新增 6 项真实 PostgreSQL 实测（总 40 例、8 个文件）；竞标原写「5 文件 31 例」，按买家最新明确要求与实际覆盖面为准。
-- 竞标写 Node 22.23.4 / npm 10.9.9；本轮环境实际只有 Node v24.22.3 / npm 10.9.4（已实测 Next 15.5.31 + React 19 + pg 8.16.3 + vitest 2.1.8 全部通过，`evidence/pg_versions.txt`），如实披露版本差异。
-- 竞标 AC3 里的「时间戳窗口」未出现在 V1 题面协议与 34 例中（买家已按 34 例验收），本轮保持同一协议，未新增该字段。
-- 竞标提到的「断点续跑 / 重试死信」不在 V1 34 例与 #6172 点名的四项数据库实测内；`migrations/001_sync.sql` 预留了 `reconcile_runs`（含 cursor / last_error）与 `reconcile_items`（逐 SKU 差异）两张表，但本轮不声称已实现断点续跑或死信队列。
-- 目录结构沿用 V1（应用在仓库根 `app/`、`server/`、`web/`），未改成竞标示例的 `stockbridge/` 子目录；买家 #6172 未要求改结构。
-- AC3 的「工程师独立设计复核」：本轮提供 AI 子代理独立复核记录（`INDEPENDENT_REVIEW.md`），**未冒充人类工程师签字**；如买家要求具名人类工程师签字，仍需真人完成。
+- 竞标 AC3 写「5 分钟时间窗」「断点续跑」、AC4 写「第二套正确实现」，
+  竞标执行路径写「生成差异表并支持断点续跑」「失败重试死信」；V3 已补齐，
+  且两套实现各 55 例全过。
+- 竞标环境写 Node 22.23.4 / npm 10.9.9；V3 实际在 **Node 22.23.4 / npm 10.9.9**
+  下复验，`evidence/v3_versions.txt`。
+- 题包目录沿用 V1 的仓库根 `app/ server/ web/`（竞标示例写 `stockbridge/` 子目录）；
+  这是历史交付结构，未改变题目/技术栈；本轮 #6484 未要求迁移目录。
+- 用例数：竞标原写 31 例；V2 经买家技术测试认可 34 例并追加 db 实测到 40 例；
+  V3 在买家 #6484 点名缺项上扩到 55 例。数量增加不缩减范围。
