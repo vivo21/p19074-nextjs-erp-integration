@@ -1,21 +1,45 @@
 import { createHmac } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { makeErpHandler } from "../erp-mock/app";
+import { makeErpHandler } from "../erp-mock/app.mjs";
 import { inventory } from "../server/inventory";
 import { WEBHOOK_SECRET } from "../server/config";
-import seedFile from "../data/seed_inventory.json";
-import erpFile from "../data/erp_stock.json";
+import { buildSeed } from "../scripts/dataset.mjs";
+import { getPool, closePool } from "../server/db";
 import { GET as inventoryGETHandler } from "../app/api/inventory/route";
 import { GET as logGETHandler } from "../app/api/webhook-log/route";
 import { POST as webhookHandler } from "../app/api/webhook/erp/route";
 import { POST as reconcileHandler } from "../app/api/sync/reconcile/route";
 
-export const SEED_ITEMS = seedFile.items as { sku: string; qty: number; version: number }[];
-export const ERP_ROWS = erpFile.rows as { sku: string; qty: number; version: number }[];
+export const SEED = buildSeed();
+export const SEED_ITEMS = SEED.inventory as {
+  sku: string;
+  supplier_id: string;
+  qty: number;
+  version: number;
+  updated_at: string;
+}[];
+export const ERP_ROWS = SEED.erpRows as {
+  sku: string;
+  supplier_id: string;
+  qty: number;
+  version: number;
+}[];
+export const HISTORY_LEDGER = SEED.ledger as {
+  event_id: string;
+  type: string;
+  sku: string;
+  outcome: string;
+  payload: unknown;
+  at: string;
+}[];
 
-export function resetAll(): void {
-  inventory.reset();
+/** 真实的 PostgreSQL 连接池（stockbridge），供 db 实测用例直接跑 SQL。 */
+export const pool = getPool();
+export const closeDb = closePool;
+
+export async function resetAll(): Promise<void> {
+  await inventory.reset();
 }
 
 /** 与 ERP 客户端一致的签名法：HMAC-SHA256 over 原始 body，前缀 sha256=。 */

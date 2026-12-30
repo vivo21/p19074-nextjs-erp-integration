@@ -23,6 +23,7 @@ export interface ReconcileReport {
   applied: number;
   skipped_stale: number;
   missing: string[];
+  diff: number;
 }
 
 export interface LogRow {

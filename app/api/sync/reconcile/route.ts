@@ -7,6 +7,8 @@ import { erpBaseUrl, RECONCILE_PAGE_SIZE } from "../../../../server/config";
  * 后半本 ERP 台账永远不同步；missing（我方有、ERP 没有）恒报空。
  */
 
+export const dynamic = "force-dynamic";
+
 function err(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
 }
@@ -25,7 +27,7 @@ export async function POST() {
     rows: { sku: string; qty: number; version: number }[];
   };
   const at = new Date().toISOString();
-  const r = inventory.reconcileApply(page.rows, at);
+  const r = await inventory.reconcileApply(page.rows, at);
 
   return Response.json({
     pages: 1,
@@ -33,5 +35,6 @@ export async function POST() {
     applied: r.applied,
     skipped_stale: r.stale,
     missing: [] as string[],
+    diff: r.diff,
   });
 }
