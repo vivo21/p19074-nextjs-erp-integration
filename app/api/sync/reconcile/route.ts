@@ -2,12 +2,15 @@ import { inventory } from "../../../../server/inventory";
 import { erpBaseUrl, RECONCILE_MAX_PAGES, RECONCILE_PAGE_SIZE } from "../../../../server/config";
 
 /**
- * 全量对账（alt-ref）。与主实现同一口径、不同写法：
+ * 全量对账（alt-ref，第二正确实现）。
+ * 与参考解同一口径、不同写法：
  * - 翻页用 do/while，把整页对象攒进 pagesList，最后 flatMap 出行；
- * - cursor 走 encodeURIComponent 显式转义（游标是不可信外部字符串）。
- * 语义不变：跟 next_cursor 到尽头；先攒齐再一次写入，任何一页失败
- * 整轮作废，库存不落进半本同步的中间态；missing 只上报不删行。
+ * - cursor 走 encodeURIComponent 显式转义（游标是不可信外部字符串）；
+ * - 落库走逐行 SELECT ... FOR UPDATE 行锁后比较版本（不是条件 UPDATE）。
+ * 语义不变：跟 next_cursor 到尽头；先攒齐再一次写入，任何一页失败整轮作废。
  */
+
+export const dynamic = "force-dynamic";
 
 function err(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
@@ -47,7 +50,7 @@ export async function POST() {
 
   const rows = pagesList.flatMap((p) => p.rows);
   const at = new Date().toISOString();
-  const r = inventory.reconcileApply(rows, at);
+  const r = await inventory.reconcileApplyLocked(rows, at);
 
   return Response.json({
     pages: pagesList.length,
@@ -55,5 +58,6 @@ export async function POST() {
     applied: r.applied,
     skipped_stale: r.stale,
     missing: r.missing,
+    diff: r.diff,
   });
 }

@@ -1,0 +1,13 @@
+diff --git a/server/inventory.ts b/server/inventory.ts
+index d327bd0..7a98cd9 100644
+--- a/server/inventory.ts
++++ b/server/inventory.ts
+@@ -216,7 +216,7 @@ class Inventory {
+          VALUES ($1, $2, $3, $4, $5)
+          ON CONFLICT (sku) DO UPDATE
+            SET qty = EXCLUDED.qty, version = EXCLUDED.version, updated_at = EXCLUDED.updated_at
+-           WHERE inventory.version < EXCLUDED.version
++           WHERE inventory.version <= EXCLUDED.version
+          RETURNING sku`,
+         [sku, supplierIdOfSku(sku), qty, version, at]
+       );
