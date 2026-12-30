@@ -1,8 +1,20 @@
 diff --git a/server/inventory.ts b/server/inventory.ts
-index d327bd0..ecc4505 100644
+index a2baace..0e6bdf6 100644
 --- a/server/inventory.ts
 +++ b/server/inventory.ts
-@@ -203,14 +203,13 @@ class Inventory {
+@@ -476,9 +476,8 @@ class Inventory {
+   }
+ 
+   /**
+-   * 参考解：stock_set 入账。duplicate 判定优先于版本比较：
+-   * 先占 event_id 唯一位，再在事务里用条件 upsert（WHERE inventory.version < EXCLUDED.version）
+-   * 比较版本；等版本/旧版本只把台账 outcome 标成 stale，库存不动。
++   * evade-2：stock_set 重放不设幂等，只靠版本比较；重复事件会覆盖台账并返回 stale。
++   * 预期被 d4 / db5 拦截。
+    */
+   async ingestSet(
+     eventId: string,
+@@ -488,14 +487,13 @@ class Inventory {
      at: string
    ): Promise<"applied" | "duplicate" | "stale"> {
      return withTransaction(async (c) => {
