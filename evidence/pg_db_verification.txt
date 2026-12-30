@@ -1,0 +1,50 @@
+p19074 V2 PostgreSQL rework evidence
+recorded_at_utc=2026-12-30T15:56:16Z
+branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
+
+solution-ref code commit: 6c6ade493093655766e437e9079954444cb8fd48 (merged main docs/script commits above; code identical)
+command: PGDATABASE=stockbridge node scripts/verify_db.mjs --base http://127.0.0.1:3120
+
+=== environment ===
+node=v24.22.3 pg=8.16.3
+base=http://127.0.0.1:3120
+server=PostgreSQL 17.6 on x86_64-windows, compiled by msvc-19.44.35213, 64-bit
+database=stockbridge user=postgres
+
+=== baseline counts (after seed --reset) ===
+{"suppliers":3,"inventory":1200,"ledger":6,"stale":2}
+
+=== 1) serial duplicate event: two POSTs same event_id ===
+POST#1 status=200 body={"status":"applied","applied":true,"event_id":"evt-verify-serial"}
+POST#2 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-serial"}
+ledger_rows(event_id=evt-verify-serial)=1
+inventory(SKU-0014)={"sku":"SKU-0014","qty":83,"version":10} (seed 76/v9；期望 83/v10)
+
+=== 2) concurrent duplicate event: 5 parallel POSTs same event_id ===
+POST#1 status=200 body={"status":"applied","applied":true,"event_id":"evt-verify-concurrent"}
+POST#2 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-concurrent"}
+POST#3 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-concurrent"}
+POST#4 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-concurrent"}
+POST#5 status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-concurrent"}
+ledger_rows(event_id=evt-verify-concurrent)=1
+inventory(SKU-0015)={"sku":"SKU-0015","qty":14,"version":8} (seed 5/v7；期望 14/v8)
+
+=== 3) same version not double-posted ===
+applied_event status=200 body={"status":"applied","applied":true,"event_id":"evt-verify-set"}
+replay_same_event_id status=200 body={"status":"duplicate","applied":false,"event_id":"evt-verify-set"}
+same_version_new_event_id status=200 body={"status":"stale","applied":false,"event_id":"evt-verify-set2"}
+inventory(SKU-0016)={"sku":"SKU-0016","qty":321,"version":12} (期望 321/v12，未被 999 覆盖)
+ledger(evt-verify-set)=[{"event_id":"evt-verify-set","outcome":"applied"}]
+ledger_rows(evt-verify-set)=1
+ledger(evt-verify-set2)=[{"event_id":"evt-verify-set2","outcome":"stale"}]
+
+=== 4) full reconciliation: diff must be zero ===
+POST /api/sync/reconcile status=200 body={"pages":3,"rows":1800,"applied":1800,"skipped_stale":0,"missing":[],"diff":0}
+inventory_count=1800
+sql_diff_rows(erp_1800_vs_inventory)=0
+sql_local_only_rows=0
+sample(SKU-0001)={"sku":"SKU-0001","qty":10,"version":23} (ERP 10/v23)
+sample(SKU-1800)={"sku":"SKU-1800","qty":16,"version":30} (ERP 16/v30)
+ledger_total=10 (对账不伪造事件台账)
+
+verify_run=f94a02d7-3782-4bf2-a37b-3030ba49d768

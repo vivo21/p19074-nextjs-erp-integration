@@ -1,0 +1,52 @@
+p19074 V2 PostgreSQL rework evidence
+recorded_at_utc=2026-12-30T15:56:16Z
+branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
+
+== main ==
+ ✓ Compiled successfully in 960ms
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+
+== solution-ref ==
+ ✓ Compiled successfully in 1154ms
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+
+== alt-ref ==
+ ✓ Compiled successfully in 1145ms
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+
+== evade-1 ==
+ ✓ Compiled successfully in 1091ms
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+
+== evade-2 ==
+ ✓ Compiled successfully in 1783ms
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+
+== evade-3 ==
+ ✓ Compiled successfully in 7.4s
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+
