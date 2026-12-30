@@ -1,15 +1,14 @@
-note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in this evidence copy; commands and outputs are otherwise verbatim
+p19074 V2 PostgreSQL rework evidence (final branch tips)
+recorded_at_utc=2026-12-30T16:18:37Z
+branches: main=3182875bd9dfb47a1d9a4a208af46a3a5b358eec solution-ref=6c7107f85fcab6513f560d274a4a8480369162aa alt-ref=6efaecee10bc4878268138552cae74ee4fd2d7df evade-1=a5090b9111de9633a0a8c35c584bc2e996a52312 evade-2=4ef2065140d7f2d9f171d8b8a33f5fb9c9a0f027 evade-3=ca40f7e98841ebe682ff36a4830f6ab961cdebad
+note: local absolute paths sanitized to <repo>/<tmp>/<workdir> in evidence copies; commands and outputs otherwise verbatim
 
-p19074 V2 PostgreSQL rework evidence
-recorded_at_utc=2026-12-30T15:56:16Z
-branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
-
-branch=evade-3 command=npx vitest run --reporter=verbose
+branch=evade-3 tip=ca40f7e98841ebe682ff36a4830f6ab961cdebad command=npx vitest run --reporter=verbose (exit=1)
 
 node.exe : [33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cj
 s-node-api-deprecated for more details.[39m
-所在位置 行:1 字符: 591
-+ ...  $sha ==="; & $node node_modules\vitest\vitest.mjs run --reporter=ver ...
+所在位置 行:1 字符: 603
++ ... rt=12 HEAD; & $node node_modules\vitest\vitest.mjs run --reporter=ver ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ([33mThe CJS bu...e details.[39m:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
@@ -24,10 +23,10 @@ s-node-api-deprecated for more details.[39m
  × verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db5 同版本不重复入账：同 event_id 重放 duplicate；同版本不同 event_id stale 不改库存
    → expected { status: 'applied', …(2) } to match object { status: 'stale', applied: false }
 (1 matching property omitted from actual)
- ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db6 全量对账差异为零：3 页 1800 行全部应用，SQL 逐 SKU 比对 diff=0、missing=[] 489ms
- ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p1 三页 1800 行全部应用：报表口径正确，ERP 新 sku 入库，差异为零 516ms
- ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p2 对账报表列出 missing：在库但 ERP 台账没有的 sku 只上报不删行 403ms
- ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p3 第二次对账（ERP 未变）：0 applied / 1800 stale / missing 不变 / 差异为零 701ms
+ ✓ verifier/db.test.ts > PostgreSQL 实测（迁移 / 灌数 / 并发幂等 / 同版本 / 全量对账） > db6 全量对账差异为零：3 页 1800 行全部应用，SQL 逐 SKU 比对 diff=0、missing=[] 494ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p1 三页 1800 行全部应用：报表口径正确，ERP 新 sku 入库，差异为零 668ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p2 对账报表列出 missing：在库但 ERP 台账没有的 sku 只上报不删行 467ms
+ ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p3 第二次对账（ERP 未变）：0 applied / 1800 stale / missing 不变 / 差异为零 811ms
  ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p4 ERP 连不上 → 502 erp_unreachable，库存不被改动
  ✓ verifier/reconcile.test.ts > 游标分页对账（连 mock ERP，进程内真 HTTP；PostgreSQL 落库） > p5 台账第 2 页失败：整轮作废，第 1 页的数据也不得写入库存
  ✓ verifier/contract.test.ts > 接口契约（PostgreSQL / stockbridge） > c1 库存回显：1200 行、按 sku 升序、字段齐全（含 supplier_id）
@@ -106,6 +105,6 @@ Received: "applied"
 
  Test Files  2 failed | 6 passed (8)
       Tests  2 failed | 38 passed (40)
-   Start at  15:50:39
-   Duration  6.29s (transform 116ms, setup 0ms, collect 443ms, tests 4.32s, environment 360ms, prepare 486ms)
+   Start at  16:15:12
+   Duration  7.47s (transform 147ms, setup 0ms, collect 583ms, tests 4.83s, environment 483ms, prepare 649ms)
 
