@@ -1,0 +1,15 @@
+p19074 V2 PostgreSQL rework evidence
+recorded_at_utc=2026-12-30T15:56:16Z
+branches: main=8ed529a0cd22 solution-ref=f5f7c47545d2 alt-ref=d1636914c806 evade-1=05c23e868091 evade-2=f380290b1b36 evade-3=2a39cea04dd5
+
+node=v24.22.3
+next=15.5.31
+react=19.0.0
+pg=8.16.3
+vitest=2.1.8
+typescript=5.7.2
+jsdom=26.0.0
+os=win32
+10.9.4
+git version 2.56.0.windows.4
+PostgreSQL 17.6 on x86_64-windows, compiled by msvc-19.44.35213, 64-bit
