@@ -21,9 +21,9 @@
 | 全量对账差异为零 | `p1`（3 页 1800 行全应用，diff=0，SKU-0001=10/v23、SKU-1800=16/v30）；`p3`（第二次 0 applied / 1800 stale / diff=0）；`db6`（SQL `unnest` 逐 SKU 比对 ERP 1,800 行：`diff_rows=0`、`local_only_rows=0`）；`evidence/pg_db_verification.txt` 第 4 节（`sql_diff_rows=0`、`sql_local_only_rows=0`、inventory_count=1800） |
 | 标注独立复核记录 | `INDEPENDENT_REVIEW.md` + `evidence/pg_independent_review.txt`：独立子代理在全新 clone 上自行迁移/灌数/构建/跑测/跑自建 SQL 与并发实验（含 10 并发同 event_id、跨进程并发、自建 flaky ERP）；第 1 轮发现 D1（复核记录未提交）与 D2（`run.sh` 吞退出码）后由提交方修复，第 2 轮复验 **D1/D2 已关闭、db6 新公式 oracle 通过、40 例回归全过，结论“符合，可以放行”**（针对 main `3182875…` 与各分支 tip）。明确标注为 **AI 独立复核，非人类工程师签字** |
 
-## 二-B、最终分支与 commit（本轮回复引用）
+## 二-B、复核对象与分支 commit（最终 SHA 以平台回复 / `git ls-remote` 为准）
 
-| 分支 | 最终 tip | 说明 |
+| 分支 | 第 2 轮复核时的 tip | 说明 |
 | --- | --- | --- |
 | main | `3182875bd9dfb47a1d9a4a208af46a3a5b358eec` | 初始 workspace（PG 版）+ 迁移/灌数/40 例 verifier + 证据 + 独立复核记录；V1 `bb87e091a7` 仍是祖先 |
 | solution-ref | `6c7107f85fcab6513f560d274a4a8480369162aa` | 参考解（40/40，`run.sh` rc=0），条件 upsert `WHERE inventory.version < EXCLUDED.version` |
@@ -32,8 +32,10 @@
 | evade-2 | `4ef2065140d7f2d9f171d8b8a33f5fb9c9a0f027` | stock_set 不设幂等（2F/38P：d4 db5） |
 | evade-3 | `ca40f7e98841ebe682ff36a4830f6ab961cdebad` | 等版本也应用（2F/38P：t3 db5） |
 
-代码在合并提交后仅追加文档/清单类 commit；独立复核第 2 轮针对 main `3182875…` 与上述分支 tip
-（代码/运行语义与 `evidence` 中记录的 code commit 一致）。main 取证：`git rev-parse HEAD`。
+第 2 轮复核针对上述 main `3182875…` 与分支 tip；此后仅在分支上追加**文档/证据/清单/分支 MANIFEST**
+提交（运行时代码、verifier、迁移、seed、mock ERP 零改动，复核方已用
+`git diff --stat ... -- app server scripts migrations web erp-mock solution alt` 为空确认）。
+最终推送 tip 由平台回复消息与 `git ls-remote` 给出，代码语义与复核对象一致。
 
 ## 三、判分账（原始输出索引）
 
