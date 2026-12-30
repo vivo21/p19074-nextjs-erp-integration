@@ -1,78 +1,105 @@
-# 自查记录（19074 · 交付前）
+# 自查记录（19074 · V2 PostgreSQL 返修，响应订单消息 #6172）
 
-## 1. 判分账自洽性
+## 0. 买家消息核实
 
-基线 14 failed 与四处接口联调缺陷一一对应：
+- 消息 #6172（bobo，2026-12-29T14:10:38Z）：V1 `bb87e091a7` 双解通过 34 项、三类不完整实现被拦；
+  但 `server/inventory.ts` 是进程内库存与日志，与签约 PostgreSQL 17.6 / stockbridge /
+  `001_sync.sql` / 可复现 seed 有差异；要求补迁移、灌数、构建轨迹、数据库实测（串行与并发重复
+  事件只有一行 ledger、同版本不重复入账、全量对账差异为零）并标注独立复核记录；若该变更已在本单
+  确认请指明位置。
+- 平台 `GET /api/v1/problems/19074`：`confirmed_contract=null`、`rework_count=0`；
+  `GET /api/v1/problems/19074/messages`：`total=1`，线程只有 #6172 本条。**V1 把 PostgreSQL 改成
+  进程内库存的变更未经本单确认**（原提交正文与历史消息均无买家确认记录），因此按买家要求改为真实
+  PostgreSQL 实现，并在回复中明确说明"未确认"。
+- V1 的 34 项判分、双解、三类 evade 已由买家认可；本轮保留其语义并迁到真实 PostgreSQL，
+  另新增 6 项数据库实测（db1–db6），总 40 例。V1 的历史证据与文档完整保留在
+  `evidence/v1-inmemory/`，V1 commit `bb87e091a7` 仍在各分支祖先链上（未 force push）。
+
+## 1. 判分账自洽性（V2）
+
+基线 18 failed 与缺陷一一对应：
 
 | 缺陷 | 基线失败例 | 说明 |
 | --- | --- | --- |
-| D1 签名不重算 | s2 s3 s4 | c5（无签名 401）基线过：骨架查了“存在”；重算缺失只在错签/篡改/格式伪造上露馅 |
-| D2 无 event_id 去重 | d1 d2 d4 | d3（不同 event_id 都入账）基线过：本来就不去重 |
-| D3 快照不比 version | t1 t3 t4 | t2（新版本被接受）基线过：无脑覆盖在新版本时表现正确 |
-| D4 对账只拉一页、missing 恒空 | p1 p2 p3 p5 | p4（ERP 不可达 502）基线过：try/catch 骨架在；p5 挂：基线只拉第一页就写入并返回 200 |
-| F1 前端不渲染 missing | f3 | f1/f2/f4/f5 基线过：页面其余行为是“不得破坏”项 |
+| D1 签名不重算 | s2 s3 s4 | c5（无签名 401）基线过：骨架查了存在性；重算缺失在错签/篡改/格式伪造上露馅 |
+| D2 无 event_id 去重 | d1 d2 d4 + db3 db4 db5 | d3（不同 event_id 都入账）基线过 |
+| D3 快照不比 version | t1 t3 t4 + db5 | t2（新版本被接受）基线过 |
+| D4 对账只拉一页、missing 恒空 | p1 p2 p3 p5 + db6 | p4（ERP 不可达 502）基线过 |
+| F1 前端不渲染 missing | f3 | f1/f2/f4/f5 基线过 |
 
-通过 20 = 契约 6 + 回归 5 + s1 s5 + d3 + t2 + p4 + f1/f2/f4/f5。
-初始 workspace 设计上把“看起来对”的部分（存在性验签、新版本入账、第一页对账、
-页面骨架）都做出来了——这正是联调题的日常形态：缺陷藏在边界序列里。
+通过 22 = 契约 6 + 回归 5 + s1 s5 + d3 + t2 + p4 + f1/f2/f4/f5 + db1 db2。
+`evidence/pg_vitest_main.txt`：Tests 18 failed | 22 passed (40)。
 
-## 2. 期望值不由实现自证
+修复后：solution-ref 40/40（`evidence/pg_vitest_solution.txt`）、alt-ref 40/40
+（`evidence/pg_vitest_alt.txt`）。
+反例：evade-1 3 failed/37（s2 s3 s5）、evade-2 2 failed/38（d4 db5）、
+evade-3 2 failed/38（t3 db5），见 `evidence/evasion/`。
 
-- 种子与 ERP 数值全部由 TASK §1 公开公式手算：W-001=29/8、W-005=36/9、
-  W-059=82/9、W-075=13/4、W-073=58、ERP W-001=10/23、W-080=49/29；
-  写测试前先手算，再用脚本独立回算核对（两处曾纠错：p18954 的 591 与
-  本单 p2 的 58，均以公式回算为准）。
-- missing=[W-071..W-075] 由两份 JSON 的集合差当场程序化验证（5 个），
-  与断言一致。
-- 对账 expected pages=3：65 行 ÷ limit 25 向上取整，独立于路由实现。
-- d2 并发断言用 statuses 计数（一次 applied、两次 duplicate），
-  不是“看起来没重复”的宽松断言。
+## 2. 数据库实测（买家点名四项）
 
-## 3. 反例（假修复）口径
+| 项 | 测试 | 独立起服实测（`evidence/pg_db_verification.txt`） |
+| --- | --- | --- |
+| 串行重复事件只有一行 ledger | db3：两次同 event_id → applied + duplicate；`SELECT count(*) WHERE event_id=...` = 1；SKU-0014 83/v10（只加一次） | POST#1 applied / POST#2 duplicate；ledger_rows=1；SKU-0014 83/v10 |
+| 并发重复事件只有一行 ledger | db4：5 并发同 event_id → 1 applied + 4 duplicate；ledger 1 行；SKU-0015 14/v8 | 5 并发：1 applied + 4 duplicate；ledger_rows=1；SKU-0015 14/v8 |
+| 同版本不重复入账 | t3（等版本 stale，不动库存）；db5（同 event_id 重放 duplicate、台账 1 行；同版本不同 event_id stale，库存保持 321/v12） | applied → duplicate（同 event_id，台账 1 行）；同版本新 event_id → stale；SKU-0016 321/v12 |
+| 全量对账差异为零 | p1（3 页 1800 行、diff=0）；p3（第二次 0 applied/1800 stale/diff=0）；db6（SQL unnest 逐 SKU 比对 diff=0、local_only=0） | reconcile 返回 `{"pages":3,"rows":1800,"applied":1800,"skipped_stale":0,"missing":[],"diff":0}`；SQL diff_rows=0、local_only=0、inventory_count=1800、SKU-0001 10/v23、SKU-1800 16/v30 |
 
-- evade-1（验签只查格式：前缀+长度）→ s2、s3、s5 挂（3 例）。
-  s5 是实测发现比设计预期多抓的一例：假签名先占了幂等位，
-  真签名重发反被吞成 duplicate——判分网比设计更紧，如实入账。
-- evade-2（幂等只对 stock_delta 记账，stock_set 不设防）→ d4 挂（1 例）。
-- evade-3（版本比较写成 `<`，同版本重传被应用）→ t3 挂（1 例）。
-三个 evade 均基于 solution-ref 只改一处，其余 31/33/33 例全过。
-另外基线本身就是“evade-0”：s5（验签失败不得占用幂等位）专门拦
-“先记 event_id 再验签”的排序型假修复。
+持久化机制：`ledger.event_id` 唯一索引 + 事务内 `INSERT ... ON CONFLICT (event_id) DO NOTHING
+RETURNING seq` 占幂等位；并发 5 请求只有一个事务拿到 seq，其余返回 duplicate；
+`stock_set` 参考解用条件 upsert（`WHERE inventory.version < EXCLUDED.version`），
+alt-ref 用 `SELECT ... FOR UPDATE` 行锁后比较；对账先攒齐 3 页再单事务写入。
 
-## 4. 分支与补丁两条路径等价
+## 3. 期望值不由实现自证
 
-- 分支：solution-ref 34/34、alt-ref 34/34、evade-1/2/3 挂 3/1/1 例
-  （31/33/33 passed）。
-- 补丁：main 上 `git apply solution/fix.patch` → 34/34；alt 同；
-  `solution/fix.patch + evasion-N.patch`（干净副本连跑）→
-  3 failed/31、1/33、1/33，与分支判分账逐例一致。
-- 全新空目录 clone：npm ci → 基线 → 两实现 → 三 evade → 补丁链全部复现
-  （`evidence/10_fresh_clone.txt`，含 clone HEAD）。
+- 种子与 ERP 数值全部由 TASK §1 公开公式手算并由 `scripts/dataset.mjs` 独立生成：
+  SKU-0001=29/v8、SKU-0005=36/v9、SKU-0059=82/v9、SKU-1200=66/v4、
+  SKU-0008 历史事件后 500/v15、SKU-0010 69/v8、SKU-0012 24/v4；
+  ERP SKU-0001=10/v23、ERP SKU-1800=16/v30。
+- `db2` 用两次 reset 后 inventory/ledger 的 md5 聚合哈希相等验证灌数可复现；
+  `db6` 用 SQL `unnest` 把 1,800 条 ERP 期望值与 `inventory` 逐 SKU 比对。
+- `p2` 的 missing 由测试单独插入 `SKU-9001` 再对账验证（只上报不删行），
+  不依赖种子数据里凑出来的差值。
 
-## 5. 交付期修复记录
+## 4. 反例（假修复）口径
 
-1. webhook 校验顺序初稿把 sku 校验放在类型分支之前，
-   unknown type + 缺 sku 会先报 invalid_sku —— 调整为分支内校验（c3 语义准确）。
-2. FetchLike 类型初版只有 signal，对账 POST 报 TS2353 —— 加 method 可选字段。
-3. package.json name 从 18954 拷贝时 sed 没匹配上，改为本单名。
-4. p2 的 W-073 期望初写 20，按公式回算应为 58 —— 期望值以当场回算为准。
-5. vitest 池沿用 threads（p18954 已实证 forks 在 Windows 偶发 EPERM 丢测试文件）。
-6. verifier 初稿 s3/d2/r4 引用了 W-002——在库种子只有奇数 sku + W-071..75，
-   W-002 不在库，d2/s3 的失败形态失真（行不存在/被凭空创建）。
-   三例改用 W-005（qty 36/v9，当场从种子 JSON 回读核对），
-   基线判分账不受影响（当时 33 例口径仍 13 failed / 20 passed，失败名单逐例一致）。
-7. 基线提交曾因缺 .gitignore 把 node_modules（13155 个文件）add 入库——
-   补 .gitignore（node_modules/、.next/、*.log）后 amend 重做基线，
-   最终基线仅 32 个跟踪文件。
-8. 复核轮：新增 p5（第 2 页 500 的 mock）补上「任何一页失败整轮作废」的覆盖，
-   例数 33→34，基线 14F/20P，evade 通过数 31/33/33；证据与文档同步重跑。
+- evade-1（验签只查格式：前缀+长度）→ s2、s3、s5 挂（3 例）。s5 再次实证"假签名先占幂等位，
+  真签名重发被吞成 duplicate"。
+- evade-2（stock_set 不设幂等，只靠版本比较）→ d4、db5 挂（2 例）。
+- evade-3（stock_set 等版本也应用，`<=` 写反）→ t3、db5 挂（2 例）。
+- 三个 evade 均基于 solution-ref 只改一处，其余 37/38/38 例全过。
 
-## 6. 诚实边界（如实声明）
+## 5. 分支与补丁两条路径等价
 
-- 对账用例连的是**进程内真 HTTP 的 mock ERP**（随机端口 + 真 fetch），
-  不是打桩函数；独立进程启动方式在 boot 演示里单独验证（`evidence/8_independent_boot.txt`）。
-- WEBHOOK_SECRET 是本题虚构的合成值（SOURCES.md 声明），不代表任何真实凭证；
-  签名算法 HMAC-SHA256 over 原始字节 + `sha256=` 前缀，验证用常数时间比较。
-- 幂等并发用例依赖 Node 单线程事件循环下“检查→记账”无 await 间隙的实现；
-  真多进程部署需要库级唯一约束（TASK §4 已注明该口径）。
-- 前端用例跑在 jsdom；对账按钮走注入 fetch，不依赖真实网络。
+- 分支：solution-ref 40/40、alt-ref 40/40、evade-1/2/3 挂 3/2/2 例。
+- 补丁：main 上 `git apply solution/fix.patch` → 40/40；alt 同；
+  `solution/fix.patch + evasion-N.patch` → 3/2/2 failed，与分支判分账逐例一致
+  （全新 clone：`evidence/pg_fresh_clone.txt`）。
+- 全新空目录 clone：`npm ci` exit 0 → 基线 18F/22P → 两实现 40/40 → 三 evade 3/2/2 failed；
+  solution/alt 上 `tsc --noEmit` 与 `next build` 均 exit 0（`evidence/pg_build_trace.txt`）。
+
+## 6. 交付期修复记录（本轮）
+
+1. V1 的 `data/seed_inventory.json`、`data/erp_stock.json` 删除，改为 `scripts/dataset.mjs`
+   确定性公式生成（3 供应商 / 1,200 在库 / 1,800 ERP / 8 条历史事件尝试）。
+2. vitest 改为 `fileParallelism: false`：所有用例共享同一个真实库 `stockbridge`，
+   并行文件会互相 truncate/seed 导致判分账失真。
+3. `next build` 对 GET route 加 `export const dynamic = "force-dynamic"`，避免构建期预渲染
+   访问数据库。
+4. `scripts/verify_db.mjs` 首版 SQL 用了非法的 `count(*) OVER ()::int`，改为普通 count 查询后重跑；
+   原始失败记录留在本轮工作日志，不再复现。
+5. 旧 `solution/fix.patch`、`alt/fix.patch`、`evidence/evasion/*.patch` 是 V1（进程内版）补丁，
+   已按 V2 代码重新生成（`git diff --output`，UTF-8、仅代码文件），`git apply --check` 通过。
+
+## 7. 诚实边界（如实声明）
+
+- 对账用例连的是**进程内真 HTTP 的 mock ERP**（随机端口 + 真 fetch），不是打桩函数；
+  独立进程启动方式在 `evidence/pg_build_trace.txt` 与 `evidence/pg_db_verification.txt` 中单独验证。
+- 所有数据库实测跑在本机共享 PostgreSQL 17.6 的独立库 `stockbridge`；
+  验证器会 truncate 并重灌该库，属于测试库行为，已在 README 写明。
+- `WEBHOOK_SECRET` 是本题虚构的合成值（SOURCES.md 声明）；仓库不含任何数据库口令，
+  连接只读 `PG*` 环境变量。
+- 独立复核由 AI 子代理完成（`INDEPENDENT_REVIEW.md`），**不是人类工程师签字**；
+  AC3 如要求具名人类工程师独立复核签字，仍需真人完成，本轮未冒充。
+- 竞标里 Node 22.23.4 / npm 10.9.9 与本机实际 Node v24.22.3 / npm 10.9.4 有差异，已如实披露；
+  未在 34 例与 #6172 要求内的"时间戳窗口""断点续跑/重试死信"本轮不声称完成
+  （migration 预留 reconcile_runs / reconcile_items 结构）。
